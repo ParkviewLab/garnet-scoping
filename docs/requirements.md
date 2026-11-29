@@ -344,6 +344,22 @@ R22.5. Each event is spoken once, whatever the number of windows open, and a bur
 
 R22.6. What the app sends phonorheos is only the sentence to speak, with the app as its client name; phonorheos keeps it in memory only (its README). Nothing else of a transcript leaves the app.
 
+### R23. Agent's Unanswered Questions
+
+Now: a question the agent asks the person in the conversation is shown only there, and once later messages bury it the person finds it only by scrolling back. A question asked with Claude Code's question tool is shown as the session's waiting reason (R8.4), but only while the session waits on it. A Claude Code mod on this machine (open-questions) lists the unanswered questions, inside Claude Code only.
+
+R23.1. A panel named **Agent's Unanswered Questions**, turned on and off as the panels of D9 are, lists the questions the agent has asked the person in this session that are still unanswered: not answered, and not settled or made moot by what happened later. Each is phrased so that it can be read without the conversation, and they are listed oldest first. Only the session's own conversation is read; its subagents' questions are not listed.
+
+R23.2. The list is made when the person presses **Refresh**, and the panel shows when it was last made ("Refreshed at 14:32"). A refresh uses tokens on the person's account; the panel says so, and the app never refreshes on its own (R16.4).
+
+R23.3. The list is drawn up by a copy of the session, as an aside is answered (R16, P13), not by the agent, and the panel says so: it can miss a question, or list one that has been answered (northstar, axiom 2).
+
+R23.4. Each question has an answer field. **Send all** sends every question that has an answer to the agent in one message, each question quoted above its answer, and removes them from the list. A draft answer not yet sent is kept with the session's marks (R2.7), so that closing the window does not lose it.
+
+R23.5. Questions placed on the board by the person (R13) are a different thing and keep their own name: in the app, the manual, What's This and the agent's rules, this panel is always called Agent's Unanswered Questions in full, and the person's questions to the agent are always called questions on the board, never questions alone.
+
+R23.6. The panel has its lesson in the manual (R18) and its entries in What's This (R21), as every panel has.
+
 ### Rulings, 2026-11-14
 
 - **Waiting count:** both the count on the Dock and the waiting-first order (R8.3); on Ubuntu, a dock count where the system supports one and nothing where it does not.
@@ -367,6 +383,7 @@ R22.6. What the app sends phonorheos is only the sentence to speak, with the app
 - **What's This:** a mode that asks what any element is, entered from a header button, the Help menu or ⌥⌘? (⇧F1 on Ubuntu), one click per entry with Shift to keep it on, answered by a card with a description and the element's lessons (R21); proposed by the owner and demonstrated in a mock-up on 2026-11-21.
 - **Spawned sessions:** indented beneath the session that started them, foldable by a chevron (R20); demonstrated in a mock-up on 2026-11-21.
 - **The manual window's frame:** teal diagonal stripes round the window, a teal practice strip with Leave the manual, its own title and demo tags (R18.12); chosen 2026-11-21 from six rendered frames, the pattern so that it reads without colour vision.
+- **Agent's Unanswered Questions:** the panel of R23 is named so, ruled 2026-11-29; "unanswered" rather than "open", since an open question can also mean one that invites discussion rather than a short answer.
 - **Install as a plugin:** the Claude Code side of the app (hooks, board tools, rules) is one Claude Code plugin, replacing the pasted set-up text (P5), ruled 2026-11-21 after the probes recorded under P5.
 - **The manual's design**, ruled 2026-11-14 and 2026-11-15 on mock-ups: a manual window of its own with a demo session (R18.5); each lesson played, then tried on the demo, with a skip (R18.6); the controls of R18.7, without speed; the voice bf_emma, chosen by ear from five (R18.8); the 28 lessons of R18.9; the entry points of R18.10.
 - **Declined:** Discuss controls drawn in the Claude conversation itself (a selection there carries no row id, and the interaction was poor); pausing, dropping or reordering plan steps from the Desk (dropping or moving a step can break the steps after it, and a pause is a sentence in the conversation); pins re-given to the agent after a compaction (what must survive a compaction is kept on disk, in memory notes, the board and the repository, which the agent can read again).
@@ -387,10 +404,15 @@ R22.6. What the app sends phonorheos is only the sentence to speak, with the app
 - P16. **The demo session** is a fixture shipped with the app: a transcript, a board and a state file in a folder of its own, read by the same code as a real session, so that a lesson shows the real panels; the manual window writes signals only to that folder, never to the boards folder.
 - P17. **Spawned sessions** are read from the desktop app's own record of each session (`~/Library/Application Support/Claude/claude-code-sessions/…/local_<id>.json`), which holds the session's transcript id (`cliSessionId`) and, for a spawned session, the record id of the session that started it (`spawnedFrom.sessionId`). The record is undocumented; it is read only, and where it is missing or unrecognised every session is listed at the top level (R20.3, R6). Found 2026-11-21 on desktop app sessions running Claude Code 2.1.328; transcripts themselves do not name the parent.
 - P18. **Finding phonorheos** is a request over its Unix socket (`~/Library/Application Support/phonorheos/phonorheos.sock` on macOS, `$XDG_RUNTIME_DIR/phonorheos/phonorheos.sock` on Linux, or `PHONORHEOS_SOCKET` where set): `GET /health`, then `GET /status` for its version and voice state. A missing socket, or one that refuses the connection, means phonorheos is not running. The folder holding the socket is watched, so that a start or a quit is seen at once, with a 30-second check behind it. Speech is `POST /speak`; Read aloud's Stop is `POST /stop`. Probed 2026-11-21 against phonorheos 0.10.0: `/health` answered in 16 ms and `/status` reported the voice ready. The list of voices awaits an endpoint being added to phonorheos (`GET /voices`), proposed the same day.
+- P19. **Agent's Unanswered Questions** are drawn up by the plugin's extension, as asides are (P13): Refresh writes a request into the session's state file; the extension's poll (every 1.5 s today) sees it, runs a single tool-less completion over the session's transcript asking for the unanswered questions as a JSON list of strings, and writes the list to a file of the session's in the app's folder, which the panel shows. The prompt is the one the open-questions mod uses, which has been in use on this machine. Answers are sent in the same way: the panel writes them to a file and the extension submits them as the person's message (Q19). Reason: the fork, the poll and the file exchange are already built and released for asides; nothing new runs in Claude Code.
 
 ### Open questions
 
-None. Q17 and Q18 were settled by probes on 2026-11-14: a terminal session started with `--plugin-dir` loads R12's extension and called its tool within five seconds, so the channel server is not needed for the tools; and Claude Code does not record whether a terminal is attached to a background session (the listing and the session file carry the same fields attached and not), which R8.2 now reflects.
+- Q19. Should answers sent from the panel reach the agent as the person's own message in the conversation (proposed: it is the person answering, and the conversation then records it), or as a signal the agent reads, as a Discuss answer does? A message sent while the agent is working waits until its turn ends, as any message sent mid-turn does (S6).
+- Q20. A question asked with Claude Code's question tool, and still waiting, is unanswered too, but an answer typed in the panel does not answer the tool's prompt. Should the panel list it, marked "answer in Claude Code" and without an answer field (proposed), or leave it out, since R8.4 already shows it?
+- Q21. Once the panel exists, should the open-questions mod be kept (a list inside Claude Code for sessions with no window open) or retired, so that one thing does the job?
+
+Q17 and Q18 were settled by probes on 2026-11-14: a terminal session started with `--plugin-dir` loads R12's extension and called its tool within five seconds, so the channel server is not needed for the tools; and Claude Code does not record whether a terminal is attached to a background session (the listing and the session file carry the same fields attached and not), which R8.2 now reflects.
 
 ### Feasibility, probed 2026-11-14
 
