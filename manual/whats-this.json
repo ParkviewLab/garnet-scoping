@@ -93,7 +93,7 @@
     "setup-stale": [
       "Set-up notice",
       "Says when the garnet-scoping plugin in Claude Code is missing, turned off, of another version than the app, or has the earlier installation beside it.",
-      "Your signals and the board tools reach sessions through the plugin; this tells you when it needs installing or updating."
+      "Your signals reach sessions through the plugin; this tells you when it needs installing or updating."
     ],
     "open-setup": [
       "Open Set-up Info",
@@ -137,7 +137,7 @@
     ],
     "tog-board": [
       "Board toggle",
-      "Shows or hides the board. The board is a shared whiteboard on which you and the agent draw, show and annotate diagrams and images, and ask and answer questions about them.",
+      "Shows or hides this session's earlier board. Boards are now Koinographa's; this one is kept as it was, and agents no longer read or change it.",
       "Use it to communicate visually with the agent: sketch an idea, mark up a mock-up it placed, or ask a question pointing at a spot."
     ],
     "pane-sessions": [
