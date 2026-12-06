@@ -46,7 +46,7 @@ signals() {
     echo "$out"
   else
     # Without a working app binary, any standing signal counts.
-    grep -qE '"status": "open"|"hold": "requested"' "$state" 2>/dev/null && printf '%s\t%s\n' "$(date +%s)" "A signal is standing; read $state."
+    tr -d '\n' < "$state" 2>/dev/null | grep -qE '"discuss": \[[^]]*"status": "open"|"hold": "requested"' && printf '%s\t%s\n' "$(date +%s)" "A signal is standing; read $state."
   fi
 }
 

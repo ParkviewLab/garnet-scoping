@@ -203,9 +203,8 @@ function showAway(state) {
   if (!a.on && a.at && a.backAt && seen !== a.backAt) {
     const within = (ts) => ts && ts >= a.at && ts <= a.backAt
     const n = (state.notes ?? []).filter((x) => within(x.at)).length
-    const q = (state.questions ?? []).filter((x) => within(x.answeredAt)).length
     const s = (state.asides ?? []).filter((x) => within(x.answeredAt)).length
-    box.replaceChildren(el('span', null, `While you were away (${clock(a.at)} to ${clock(a.backAt)}): ${n} note${n === 1 ? '' : 's'} from the agent, ${q} answer${q === 1 ? '' : 's'} on the board${s ? `, ${s} aside${s === 1 ? '' : 's'} answered` : ''}. The agent takes you through what is pending in the conversation.`))
+    box.replaceChildren(el('span', null, `While you were away (${clock(a.at)} to ${clock(a.backAt)}): ${n} note${n === 1 ? '' : 's'} from the agent${s ? `, ${s} aside${s === 1 ? '' : 's'} answered` : ''}. The agent takes you through what is pending in the conversation.`))
     const ok = el('button', null, 'Dismiss')
     ok.type = 'button'
     ok.addEventListener('click', () => {

@@ -138,7 +138,7 @@
     "tog-board": [
       "Board toggle",
       "Shows or hides this session's earlier board. Boards are now Koinographa's; this one is kept as it was, and agents no longer read or change it.",
-      "Use it to communicate visually with the agent: sketch an idea, mark up a mock-up it placed, or ask a question pointing at a spot."
+      "Use it to look at, or keep drawing on, a board you made before; make new boards in Koinographa."
     ],
     "pane-sessions": [
       "Sessions",
@@ -374,11 +374,6 @@
       "Tell me when a session finishes its turn",
       "Speaks when the agent ends its turn and it is yours.",
       "Lets you step away from a long task and hear when it needs you again."
-    ],
-    "speech-board": [
-      "Tell me when the agent answers on the board",
-      "Speaks when a session answers a Review or a question placed on its board.",
-      "Lets you know the agent has replied on the board without keeping it in view."
     ],
     "speech-read-aloud": [
       "Read aloud",

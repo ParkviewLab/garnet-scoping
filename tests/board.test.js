@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdtemp, rm, readFile, writeFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { rendition, mergeElements, openBoard, cleanState, inheritBoard } from '../src/main/board.js'
+import { rendition, mergeElements, openBoard, cleanState, inheritBoard, NO_STATE } from '../src/main/board.js'
 
 const shape = (id, type, text, extra = {}) => [
   { id, type, x: 10, y: 20, width: 180, height: 80, version: 1, boundElements: [{ id: `${id}-t`, type: 'text' }], ...extra },
@@ -21,17 +21,16 @@ async function until(cond, ms = 5000) {
 const arrow = (id, from, to) => ({ id, type: 'arrow', x: 0, y: 0, width: 1, height: 1, version: 1, startBinding: { elementId: from }, endBinding: { elementId: to } })
 
 describe('the rendition', () => {
-  it('lists shapes with their written text and connections by id', () => {
-    const els = [...shape('a', 'rectangle', 'Smalt API'), ...shape('b', 'ellipse', 'Flax Binding'), arrow('x', 'a', 'b')]
-    const text = rendition(els, { title: 'Demo', requestPath: '/boards/s.request.json' })
+  it('states the Desk’s signals and no part of the board', () => {
+    const els = [...shape('a', 'rectangle', 'Smalt API'), ...shape('b', 'ellipse', 'Flax Binding'), arrow('x', 'a', 'b'), { id: 't', type: 'text', x: 0, y: 0, width: 1, height: 1, version: 1, text: 'free', originalText: 'free' }, { id: 'i', type: 'image', fileId: 'f', x: 0, y: 0, width: 1, height: 1, version: 1 }]
+    const state = { ...NO_STATE, hold: 'requested', questions: [{ id: 'q1', exchange: 'x1', status: 'open', text: 'Why?', about: 'a', follows: null, picture: null, answer: null }] }
+    const text = rendition(els, { title: 'Demo', requestPath: '/boards/s.request.json', state, imagePath: () => '/p.png' })
     expect(text).toContain('# Board: Demo')
     expect(text).toContain('/boards/s.request.json')
-    expect(text).toContain('- [a] rectangle "Smalt API" at (10, 20) 180×80')
-    expect(text).toContain('- [x] [a] "Smalt API" → [b] "Flax Binding"')
-  })
-  it('leaves out deleted elements', () => {
-    const text = rendition([...shape('a', 'rectangle', 'Gone', { isDeleted: true })])
-    expect(text).toContain('## Shapes\n- (none)')
+    expect(text).toMatch(/^Hold: requested/m)
+    expect(text).toContain('## Asides')
+    expect(text).toContain('## Notes')
+    for (const gone of ['## Shapes', '## Connections', '## Free text', '## Images', '## Questions', '## Other', 'Smalt API', 'Flax Binding', '/p.png', 'Why?', 'your answer']) expect(text).not.toContain(gone)
   })
 })
 
@@ -72,24 +71,23 @@ describe('the board on disk', () => {
     await b.save({ elements: shape('a', 'rectangle', 'One') })
     const data = JSON.parse(await readFile(b.paths.board, 'utf8'))
     expect(data.elements).toHaveLength(2)
-    expect(await readFile(b.paths.rendition, 'utf8')).toContain('"One"')
+    expect(await readFile(b.paths.rendition, 'utf8')).not.toContain('"One"')
     expect((await readdir(dir)).filter((n) => n.endsWith('.tmp'))).toEqual([])
     b.close()
   })
 
   it('no longer carries out a request that changes or answers a board, and says why', async () => {
-    const states = []
-    const b = openBoard('s2', { dir, onExternal() {}, onState: (st) => states.push(st) })
+    const b = openBoard('s2', { dir, onExternal() {} })
     await b.setState({ review: true })
     await new Promise((r) => setTimeout(r, 50))
     await writeFile(b.paths.request, JSON.stringify({ requestId: 'q1', add: [{ id: 'z', kind: 'rectangle', text: 'Z' }], reviewed: true, answers: [{ id: 'q', text: 'x' }] }))
     await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q1'))
     const o = JSON.parse(await readFile(b.paths.outcome, 'utf8'))
     expect(o).toMatchObject({ requestId: 'q1', ok: false })
-    expect(o.error).toMatch(/Koinographa.*add, answers, reviewed|Koinographa.*add.*reviewed/)
-    // The request is removed, nothing is applied, and the standing Review is untouched.
+    expect(o.error).toMatch(/Koinographa.*add, reviewed, answers|Koinographa.*add.*reviewed/)
+    // The request is removed, nothing is applied, and the standing Review is untouched (read from disk).
     await expect(readFile(b.paths.request)).rejects.toThrow()
-    expect(states.at(-1).review).toBe(true)
+    expect(JSON.parse(await readFile(b.paths.state, 'utf8')).review).toBe(true)
     b.close()
   })
 
@@ -101,10 +99,32 @@ describe('the board on disk', () => {
     await writeFile(b.paths.request, JSON.stringify({ requestId: 'q2', discussed: [{ id: m.id, answer: 'ok' }], notes: [{ on: 'shape:a', text: 'no' }, { on: 'plan:0', text: 'Assumed: x' }], remove: ['a'] }))
     await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q2'))
     const o = JSON.parse(await readFile(b.paths.outcome, 'utf8'))
-    expect(o).toMatchObject({ ok: false, discussed: 1, pinned: 1, notesRefused: 1 })
+    expect(o).toMatchObject({ ok: true, discussed: 1, pinned: 1, notesRefused: 1 })
+    expect(o.error).toBeUndefined()
+    expect(o.problems[0]).toMatch(/Koinographa.*remove/)
     const st = await b.state()
     expect(st.discuss[0].status).toBe('answered')
     expect(st.notes.map((n) => n.on.panel)).toEqual(['plan'])
+    b.close()
+  })
+
+  it('asks for nothing with "reviewed": false or an empty list, and confirms a hold beside board keys', async () => {
+    const b = openBoard('s11', { dir, onExternal() {} })
+    await b.setState({ hold: 'requested' })
+    await writeFile(b.paths.request, JSON.stringify({ requestId: 'q3', reviewed: false, add: [], holding: true, answers: [{ id: 'q', text: 'x' }] }))
+    await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q3'))
+    const o = JSON.parse(await readFile(b.paths.outcome, 'utf8'))
+    expect(o).toMatchObject({ ok: true, holding: true })
+    expect(o.problems).toHaveLength(1)
+    expect(o.problems[0]).toContain('answers')
+    expect(o.problems[0]).not.toMatch(/reviewed|add/)
+    expect((await b.state()).hold).toBe('holding')
+    await writeFile(b.paths.request, JSON.stringify({ requestId: 'q4', reviewed: false, add: [], discussed: [] }))
+    await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q4'))
+    const n = JSON.parse(await readFile(b.paths.outcome, 'utf8'))
+    expect(n.ok).toBe(true)
+    expect(n.error).toBeUndefined()
+    expect(n.problems).toBeUndefined()
     b.close()
   })
 
@@ -126,7 +146,7 @@ describe('the board on disk', () => {
     await b.setState({ hold: 'requested' })
     const text = await readFile(b.paths.rendition, 'utf8')
     expect(text).toMatch(/^Hold: requested at /m)
-    expect(text).toContain('"One"')
+    expect(text).not.toContain('"One"')
     // The rendition no longer carries Editing, Review or Questions lines, nor how to change a board.
     expect(text).not.toMatch(/^(Editing|Review|Questions):/m)
     expect(text).not.toMatch(/"relabel"|"removeExchange"|"reviewed"|"answers"/)
@@ -203,7 +223,7 @@ describe('the board on disk', () => {
     expect(Object.keys(data.files)).toEqual(['f1'])
     const out = join(b.paths.files, 'f1.png')
     expect((await readFile(out)).toString('base64')).toBe(png)
-    expect(await readFile(b.paths.rendition, 'utf8')).toContain(`- [pic] image at (5, 6) 100×50: ${out}`)
+    expect(await readFile(b.paths.rendition, 'utf8')).toContain("# Board")
     b.close()
   })
 
@@ -225,7 +245,7 @@ describe('the board on disk', () => {
     expect(data.elements.filter((e) => !e.containerId).map((e) => e.id).sort()).toEqual(['a', 'b'])
     const state = JSON.parse(await readFile(join(dir, 'new.state.json'), 'utf8'))
     expect(state.discuss.map((m) => [m.text, m.status])).toEqual([['Settled', 'off']])
-    expect(await readFile(join(dir, 'new.board.md'), 'utf8')).toContain('"Kept"')
+    expect(await readFile(join(dir, 'new.board.md'), 'utf8')).toContain('# Board')
     // Once only; and the old board is unchanged.
     expect(await inheritBoard('new', ['old'], dir)).toBe(null)
     expect(JSON.parse(await readFile(join(dir, 'old.excalidraw'), 'utf8')).inheritedFrom).toBeUndefined()
