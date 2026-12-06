@@ -132,7 +132,7 @@ R7.9. A session that continues an earlier one under a new id (resumed or forked:
 
 ## Proposed: seeing more of what sessions do (2026-11-14)
 
-These requirements are proposed, not decided: they extend R1, R2, R3, R6 and R7, R13 and R14 add two ways of asking, R15 adds receipts for signals, R16 adds asides, R17 an Away toggle, and R18 a manual, and all of them await the owner's review. The owner ruled on the questions of display and communication on 2026-11-14 (listed under Rulings); how the data is read from Claude Code is set by the proposed defaults below, each with its reason, and any of it can still be overturned in review. Where one changes what exists now, it says so. Every new row a requirement adds to a session's window (a subagent, a waiting reason, a wake-up, a compaction marker) can be marked to discuss as R2.7 gives the rows of Plan, Now, Trail, Memory and For you; this extends R2.7's list, since the northstar asks each new view to offer a signal (intent 2). Such a mark stays with its row as R2.7's do, and a row that has gone (a waiting reason that has passed) is kept, marked as past, while a mark on it is open.
+These requirements are proposed, not decided: they extend R1, R2, R3, R6 and R7, R13 (since withdrawn) and R14 add two ways of asking, R15 adds receipts for signals, R16 adds asides, R17 an Away toggle, and R18 a manual, and all of them await the owner's review. The owner ruled on the questions of display and communication on 2026-11-14 (listed under Rulings); how the data is read from Claude Code is set by the proposed defaults below, each with its reason, and any of it can still be overturned in review. Where one changes what exists now, it says so. Every new row a requirement adds to a session's window (a subagent, a waiting reason, a wake-up, a compaction marker) can be marked to discuss as R2.7 gives the rows of Plan, Now, Trail, Memory and For you; this extends R2.7's list, since the northstar asks each new view to offer a signal (intent 2). Such a mark stays with its row as R2.7's do, and a row that has gone (a waiting reason that has passed) is kept, marked as past, while a mark on it is open.
 
 ### R8. Live state
 
@@ -226,9 +226,9 @@ R14.4. A note is the agent's report, not the record (northstar, axiom 2), and is
 
 ### R15. Receipts for signals
 
-Now: a signal the person gives (Review, Discuss, Hold, and a question on the board, R13) shows only that it was given, and its answer once the agent records one; nothing shows whether it reached the session, and when no watcher is running for the session (R7.7) the signal waits unseen with nothing to say so.
+Now: a signal the person gives (Discuss, Hold; formerly also Review and a question on the board, R13, withdrawn) shows only that it was given, and its answer once the agent records one; nothing shows whether it reached the session, and when no watcher is running for the session (R7.7) the signal waits unseen with nothing to say so.
 
-R15.1. Every signal shows its receipt in three steps: **Sent**, **Delivered** (the watcher, or the channel, has passed it to the session and woken it) and **Answered** (the agent has recorded its answer: a Discuss answer, a finished review, a confirmed hold, an answer on the board). Delivered means the session was woken with the signal, not that the agent has read it, and is labelled so.
+R15.1. Every signal shows its receipt in three steps: **Sent**, **Delivered** (the watcher, or the channel, has passed it to the session and woken it) and **Answered** (the agent has recorded its answer: a Discuss answer, a confirmed hold; a finished review and an answer on the board are withdrawn with R13). Delivered means the session was woken with the signal, not that the agent has read it, and is labelled so.
 
 R15.2. When no watcher or channel is running for a session, its window says so plainly, with the signals that are waiting, when they will next be delivered (the watcher starts again at the end of the agent's next turn), and a way to open Set-up Info. A signal given meanwhile shows **Not delivered**.
 
@@ -336,11 +336,11 @@ Now: the app is silent. phonorheos, the lab's speaking app, may be running on th
 
 R22.1. The app finds phonorheos on its own machine, if it is running, and keeps knowing whether it is: at start, when a window comes to the front, when phonorheos starts or quits, and at least every 30 seconds. Settings shows what it found ("phonorheos 0.10.0, ready", or that it is not running).
 
-R22.2. Four speech features, each **off until the person turns it on** in Settings, and each available only while phonorheos is running:
+R22.2. Four speech features (D withdrawn, so three remain), each **off until the person turns it on** in Settings, and each available only while phonorheos is running:
 - **A. A session needs you:** when a session becomes Waiting for you (R8.2), the app says so, with the session's title and why it waits, as R8.4 names it (a permission by its tool and one-line description, never the raw command; a question by its text): "Garnet-Scoping Development is waiting: permission to run npm test."
 - **B. A session finishes its turn:** when a session becomes Idle with the person's turn (R8.1): "macOS LAN co-op RTS game has finished; your turn."
 - **C. Read aloud:** a Read aloud item in the menu of a row, and on the Last word, aside answers, the agent's notes and What's This cards, which speaks that text; Stop silences it. Raw output is never read (R5.2).
-- **D. The agent answers on the board (withdrawn 2026-12; the switch stays in Settings and does nothing, since no agent answers on a garnet-scoping board):** when a session answered a Review or a question placed on its board: "Garnet-Scoping Development answered your question on the board."
+- **D. The agent answers on the board (withdrawn 2026-12, with its switch, Try button and sentence in Settings):** when a session answered a Review or a question placed on its board: "Garnet-Scoping Development answered your question on the board."
 
 R22.3. Settings has a Try button for each of A, B and D, which speaks its example.
 

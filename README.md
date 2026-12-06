@@ -36,7 +36,7 @@ The app does not check for newer versions, since it makes no network connection;
 
 ## The boards, kept for the person
 
-Each session's earlier board lives in `~/.garnet-scoping/boards/`, named by the session's id (`<id>.excalidraw`, with `<id>.board.md`, its text rendition, rewritten on every change; images in `<id>.files/`). Nothing of an existing board is deleted or converted, and the person can still look at it and draw on it in the Board panel, whose header says that boards are now Koinographa's. When a conversation is resumed or forked under a new session id, the new session's board still takes over the earlier one's drawing, by copy, the first time its window opens.
+Each session's earlier board lives in `~/.garnet-scoping/boards/`, named by the session's id (`<id>.excalidraw`, with images in `<id>.files/`; `<id>.board.md` is no longer a rendition of the board but the session's signals for the agent: Hold, Discuss, Away, asides and notes). Nothing of an existing board is deleted or converted, and the person can still look at it and draw on it in the Board panel, whose header says that boards are now Koinographa's. When a conversation is resumed or forked under a new session id, the new session's board still takes over the earlier one's drawing, by copy, the first time its window opens.
 
 Agents no longer read or change these boards: the plugin registers no `board_read`, `board_change` or `board_answer` (Koinographa's plugin serves tools of those names, on its own boards), and the app does not carry out the board keys of a request file (`add`, `relabel`, `remove`, `removeExchange`, `answers`, `reviewed`). A request holding any of them is removed and its outcome (`<id>.outcome.json`) says that boards are Koinographa's; its Discuss, hold and note keys are still applied. The board sends no signal: Review, Editing and the questions are withdrawn, and a Review left standing in an older state file is not reported to the agent.
 
@@ -65,7 +65,6 @@ When [phonorheos](https://github.com/ParkviewLab/phonorheos), the lab's speaking
 
 - **A session needs you:** spoken when a session stops for a permission or a question.
 - **A session finishes its turn:** spoken when the agent ends its turn and it is yours.
-- **The agent answers on the board:** no longer spoken, since no agent answers on a garnet-scoping board; the switch remains in Settings and does nothing.
 - **Read aloud:** a Read aloud button, with Stop, on rows, the Last word, aside answers, the agent's notes and What's This cards.
 
 The voice is chosen from those phonorheos lists. Alerts that arrive together are said in one sentence, and they are sent whether or not phonorheos is muted; phonorheos shows what arrived while it was muted.
