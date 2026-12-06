@@ -120,12 +120,8 @@ function openSession(info, { sessions = false, demo = false, query = {}, bounds 
       entry.board = openBoard(info.id, {
         title: info.title,
         dir: dirs.boards,
-        onRequest: (r) => send('board:request', r),
         onExternal: (elements) => send('board:external', elements),
-        onPending: () => send('board:pending'),
         onDelivery: (d) => send('board:delivery', d),
-        // R22.2 D: the agent answered on the board. Never for the manual's demo.
-        onAnswered: ({ answered }) => !demo && speech?.event({ kind: 'board', id: info.id, title: titleOf(info.id) ?? info.title ?? 'A session', what: answered === 1 ? 'your question' : answered > 1 ? 'your questions' : 'your review' }),
         onState: (state) => {
           send('board:state', state)
           updateLive()

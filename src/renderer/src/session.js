@@ -1084,7 +1084,7 @@ function receipt(key, answered, kind = 'signal') {
 function showDelivery(d) {
   if (d) delivery = d
   const warn = $('watch-warning')
-  const waiting = marks.filter((m) => m.status === 'open').length + (boardStateNow?.review ? 1 : 0) + (boardStateNow?.hold === 'requested' ? 1 : 0)
+  const waiting = marks.filter((m) => m.status === 'open').length + (boardStateNow?.hold === 'requested' ? 1 : 0)
   const working = !delivery.watching && myState === 'working'
   warn.hidden = delivery.watching
   warn.classList.toggle('quiet', working)
@@ -1239,11 +1239,6 @@ window.garnet.speech.onChanged((st) => {
   speechChanged()
 })
 layout()
-// A request from the agent waits until the board is open: mark its toggle.
-window.garnet.board.onPending(() => {
-  if (!boardMounted) $('tog-board').classList.add('pending')
-})
-
 async function refresh() {
   const next = await window.garnet.view()
   if (!next) return

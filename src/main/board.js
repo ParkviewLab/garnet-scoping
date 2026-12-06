@@ -7,7 +7,7 @@
 // for a review). The window edits the board; this module saves it atomically,
 // keeps the rendition current, and passes on requests and outside changes.
 
-import { mkdir, readFile, writeFile, rename, unlink, stat, access, cp } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, rename, unlink, access, cp } from 'node:fs/promises'
 import { watch } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
@@ -32,28 +32,17 @@ export const boardPaths = (id, dir = BOARDS) => ({
 
 // Images on the board (R7.8): kept in the board file, as the editor needs,
 // and also written out one file each, so that the agent can open them.
-const IMAGE_TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }
 const EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' }
-const MAX_IMAGE_BYTES = 20 * 1024 * 1024
 const safeId = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, '_')
 export const imageFile = (filesDir, fileId, mimeType) => join(filesDir, `${safeId(fileId)}.${EXTENSIONS[mimeType] ?? 'bin'}`)
-
-// Reads an image the agent names in a request, as a data URL.
-export async function readImage(path) {
-  const ext = String(path).split('.').pop().toLowerCase()
-  const mimeType = IMAGE_TYPES[ext]
-  if (!mimeType) throw new Error(`not an image this board takes (png, jpg, gif, webp or svg): ${path}`)
-  const info = await stat(path)
-  if (info.size > MAX_IMAGE_BYTES) throw new Error(`image larger than 20 MB: ${path}`)
-  const data = await readFile(path)
-  return { mimeType, dataURL: `data:${mimeType};base64,${data.toString('base64')}` }
-}
 
 // The person's signals to the agent: editing and a review asked for (R7.6),
 // the rows of the Desk they want to discuss (R2.7), and a hold (R2.8): the
 // person asks the agent to stop after its current step ("requested"), the
 // agent confirms it has stopped ("holding"), and the person releases it.
 export const NO_STATE = { editing: false, review: false, reviewAt: null, discuss: [], hold: 'off', holdAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } }
+// The keys of a request that changed or answered a board, no longer carried out.
+const BOARD_KEYS = ['add', 'relabel', 'remove', 'removeExchange', 'answers', 'reviewed']
 const HOLDS = new Set(['off', 'requested', 'holding'])
 const PANELS = new Set(['plan', 'now', 'trail', 'memory', 'foryou', 'subagents'])
 const str = (v, max = 2000) => (typeof v === 'string' ? v.slice(0, max) : null)
@@ -113,13 +102,13 @@ function cleanNote(n) {
     answeredAt: status === 'open' ? null : str(n.answeredAt, 40),
   }
 }
-// The agent's way of naming an item: "plan:<step>", "file:<path>",
-// "shape:<id>" or "last-message".
+// The agent's way of naming an item: "plan:<step>", "file:<path>" or
+// "last-message". A shape of the board is no longer one: boards are
+// Koinographa's.
 export function noteTarget(on) {
   const s = String(on ?? '')
   if (s.startsWith('plan:')) return { panel: 'plan', key: s }
   if (s.startsWith('file:')) return { panel: 'foryou', key: s }
-  if (s.startsWith('shape:')) return { panel: 'board', key: s.slice(6) }
   if (s === 'last-message') return { panel: 'lastword', key: 'lastword' }
   return null
 }
@@ -190,8 +179,6 @@ export function rendition(elements, { title = null, requestPath = '', statePath 
   const pos = (e) => `(${Math.round(e.x)}, ${Math.round(e.y)}) ${Math.round(e.width)}×${Math.round(e.height)}`
   const lines = [`# Board${title ? `: ${title}` : ''}`, '']
   lines.push(
-    `Editing: ${state.editing ? 'yes (the person is still changing the board)' : 'no'}`,
-    `Review: ${state.review ? `requested${state.reviewAt ? ` at ${state.reviewAt}` : ''} (the person asks you to read the board now)` : 'not requested'}`,
     `Hold: ${
       state.hold === 'requested'
         ? `requested${state.holdAt ? ` at ${state.holdAt}` : ''} (finish the step you are in, start no other, send "holding": true, and wait until the person releases it)`
@@ -209,24 +196,12 @@ export function rendition(elements, { title = null, requestPath = '', statePath 
       const answered = ns.filter((n) => n.status !== 'open').length
       return ns.length ? `${ns.length - answered} awaiting the person, ${answered} answered (listed under "## Notes" below)` : 'none'
     })()}`,
-    `Questions: ${(() => {
-      const open = (state.questions ?? []).filter((q) => q.status === 'open')
-      return open.length ? `${open.length} open (asked on the board; listed under "## Questions" below)` : 'nothing open'
-    })()}`,
     '',
     'This file is written by garnet-scoping whenever the board changes; do not edit it.',
-    `To change the board, write a request to ${requestPath || '<id>.request.json'} as JSON:`,
-    '{ "add": [ { "id": "a", "kind": "rectangle|ellipse|diamond|text", "text": "…", "x": 0, "y": 0 },',
-    '           { "kind": "arrow|line", "from": "a", "to": "b", "text": "optional label" },',
-    '           { "id": "i", "kind": "image", "path": "/absolute/path.png", "x": 0, "y": 0, "width": 400 } ],',
-    '  "relabel": [ { "id": "a", "text": "…" } ], "remove": [ "id" ], "reviewed": true }',
-    'Positions are optional; shapes without one are placed to the right of the board. The app applies the request and deletes the file.',
-    'When a review is requested and you have read the board, include "reviewed": true (alone, or with changes): it turns the Review button off.',
+    `To answer a signal, write a request to ${requestPath || '<id>.request.json'} as JSON. The app applies it and deletes the file. Boards are now Koinographa's: garnet-scoping does not change a board for the agent.`,
     'For each open "discuss" item, answer the person in the conversation, then include "discussed": [ { "id": "…", "answer": "a line shown on the Desk" } ].',
     'When a hold is requested, finish the step you are in, start no other, include "holding": true, and wait until the Hold line reads "no".',
-    'For each open question, answer on the board: "answers": [ { "id": "q…", "text": "a few lines" } ] (the app places your answer as a note joined to the question); for a longer answer, answer in the conversation and say so in the note.',
-    'To pin a one-line note to an item instead of stopping to ask (an assumption you made, or something you want looked at), include "notes": [ { "on": "plan:<step text>" | "file:<path>" | "shape:<id>" | "last-message", "text": "Assumed: …" } ]; carry on without waiting for the answer.',
-    'To remove an exchange the person and you have settled, include "removeExchange": [ "x…" ], and say in the conversation which one and why.',
+    'To pin a one-line note to an item instead of stopping to ask (an assumption you made, or something you want looked at), include "notes": [ { "on": "plan:<step text>" | "file:<path>" | "last-message", "text": "Assumed: …" } ]; carry on without waiting for the answer.',
     '',
     '## Shapes',
   )
@@ -328,7 +303,7 @@ export async function inheritBoard(id, ancestors, dir = BOARDS) {
 }
 
 // One session's board: load, save, and watch for requests and outside edits.
-export function openBoard(id, { title = null, dir = BOARDS, onRequest, onExternal, onPending, onState, onDelivery, onAnswered }) {
+export function openBoard(id, { title = null, dir = BOARDS, onExternal, onState, onDelivery }) {
   const p = boardPaths(id, dir)
   let lastWritten = null
   // The elements the rendition was last written from, and the board's state.
@@ -442,7 +417,6 @@ export function openBoard(id, { title = null, dir = BOARDS, onRequest, onExterna
     return state.discuss.map((m) => (byId.has(m.id) && m.status === 'open' ? { ...m, status: 'answered', answer: byId.get(m.id), answeredAt: now() } : m))
   }
 
-  let pendingReported
   async function readDelivery() {
     let watching = false
     try {
@@ -469,12 +443,6 @@ export function openBoard(id, { title = null, dir = BOARDS, onRequest, onExterna
     }
   }
   const writeOutcome = (o) => writeFile(p.outcome, JSON.stringify({ ...o, at: now() })).catch(() => {})
-
-  // The agent's answers to the person's questions (R13.3).
-  function answerQuestions(items) {
-    const byId = new Map(items.filter((a) => a && typeof a.id === 'string').map((a) => [a.id, String(a.text ?? '').slice(0, 2000)]))
-    return state.questions.map((q) => (byId.has(q.id) ? { ...q, status: 'answered', answer: byId.get(q.id), answeredAt: now() } : q))
-  }
 
   // Answers to asides, written by the extension inside Claude Code (R16);
   // the app is the state file's only writer, so it folds them in.
@@ -511,51 +479,34 @@ export function openBoard(id, { title = null, dir = BOARDS, onRequest, onExterna
       const error = `The request is not valid JSON: ${err.message}`
       await unlink(p.request).catch(() => {})
       await writeOutcome({ requestId: null, ok: false, error })
-      if (ready) onRequest({ error })
       return
     }
-    const changes = ['add', 'relabel', 'remove', 'removeExchange'].some((k) => Array.isArray(req?.[k]) && req[k].length)
-    // A request with changes waits until the board is ready to apply them;
-    // "reviewed" and "discussed" need no board and are applied at once.
-    if (changes && !ready) {
-      if (req.requestId !== pendingReported) {
-        pendingReported = req.requestId
-        await writeOutcome({ requestId: req.requestId ?? null, ok: true, queued: true, note: 'The board is not open in the window; the change waits and is applied when it opens.' })
-      }
-      return onPending?.()
-    }
+    // Boards are Koinographa's: a request's board keys are no longer carried
+    // out, and a request holding only those is answered with a refusal. The
+    // Desk's keys ("discussed", "holding", "notes") are still applied.
+    const refused = BOARD_KEYS.filter((k) => req?.[k] !== undefined)
     await unlink(p.request).catch(() => {})
     // "holding" confirms a requested hold; it cannot start one.
     const holding = req?.holding === true && state.hold === 'requested'
-    const answers = Array.isArray(req?.answers) ? req.answers : null
     const pinned = Array.isArray(req?.notes) ? req.notes.map((n) => ({ on: noteTarget(n?.on), text: n?.text })).filter((n) => n.on && typeof n.text === 'string' && n.text.trim()) : null
-    if (req?.reviewed === true || Array.isArray(req?.discussed) || holding || answers || pinned) {
+    if (Array.isArray(req?.discussed) || holding || pinned) {
       await stateLoaded
       await setState({
-        ...(req.reviewed === true ? { review: false } : {}),
         ...(Array.isArray(req.discussed) ? { discuss: answered(req.discussed) } : {}),
         ...(holding ? { hold: 'holding' } : {}),
-        ...(answers ? { questions: answerQuestions(answers) } : {}),
         ...(pinned ? { notes: [...state.notes, ...pinned.map((n, i) => ({ id: `n${Date.now().toString(36)}${i}`, on: n.on, text: n.text, at: now(), status: 'open' }))] } : {}),
       })
     }
-    // The agent has answered on the board: a question, or a Review (R22.2 D).
-    if (answers?.length || req?.reviewed === true) onAnswered?.({ answered: answers?.length ?? 0, reviewed: req?.reviewed === true })
-    if (!changes) await writeOutcome({ requestId: req?.requestId ?? null, ok: true, reviewed: req?.reviewed === true, discussed: Array.isArray(req?.discussed) ? req.discussed.length : 0, answered: answers ? answers.length : 0, pinned: pinned ? pinned.length : 0, notesRefused: Array.isArray(req?.notes) ? req.notes.length - (pinned?.length ?? 0) : 0, holding, holdIgnored: req?.holding === true && !holding })
-    if (changes) {
-      // An image the agent adds by path is read here and passed on as data.
-      if (Array.isArray(req.add)) {
-        for (const a of req.add) {
-          if (a?.kind !== 'image') continue
-          try {
-            Object.assign(a, await readImage(String(a.path ?? '')))
-          } catch (err) {
-            a.error = err.message
-          }
-        }
-      }
-      onRequest({ request: req })
-    }
+    await writeOutcome({
+      requestId: req?.requestId ?? null,
+      ok: !refused.length,
+      ...(refused.length ? { error: `Boards are now Koinographa's: garnet-scoping no longer carries out ${refused.join(', ')}. Use Koinographa's board tools.` } : {}),
+      discussed: Array.isArray(req?.discussed) ? req.discussed.length : 0,
+      pinned: pinned ? pinned.length : 0,
+      notesRefused: Array.isArray(req?.notes) ? req.notes.length - (pinned?.length ?? 0) : 0,
+      holding,
+      holdIgnored: req?.holding === true && !holding,
+    })
   }
 
   async function checkBoard() {
