@@ -46,8 +46,4 @@ describe('the demo session', () => {
     const m = await listMemory(join(DEMO, 'memory'))
     expect(m.notes.map((n) => n.name)).toEqual(['csv-quirks'])
   })
-  it('starts its board from a request of shapes', () => {
-    const req = JSON.parse(readFileSync(join(DEMO, 'boards', `${ID}.request.json`), 'utf8'))
-    expect(req.add.filter((a) => a.kind !== 'arrow').map((a) => a.id)).toEqual(['reader', 'parser', 'tests'])
-  })
 })

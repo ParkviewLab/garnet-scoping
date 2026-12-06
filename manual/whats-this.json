@@ -307,33 +307,23 @@
     ],
     "board": [
       "Board",
-      "A shared whiteboard for this session, on which you and the agent draw, show and annotate diagrams and images, and ask and answer questions about them.",
-      "Use it to communicate visually with the agent: sketch an idea, mark up a mock-up it placed, or ask a question pointing at a spot."
+      "This session's earlier board, kept as it was. Boards are now Koinographa's: agents no longer read or change this one, and nothing on it is sent to them.",
+      "Use it to look at, or keep drawing on, a board you made before; make new boards in Koinographa."
     ],
     "board-canvas": [
       "Board",
-      "A shared whiteboard for this session, on which you and the agent draw, show and annotate diagrams and images, and ask and answer questions about them.",
-      "Use it to communicate visually with the agent: sketch an idea, mark up a mock-up it placed, or ask a question pointing at a spot."
+      "This session's earlier board, kept as it was. Boards are now Koinographa's: agents no longer read or change this one, and nothing on it is sent to them.",
+      "Use it to look at, or keep drawing on, a board you made before; make new boards in Koinographa."
     ],
-    "board-review": [
-      "Review",
-      "Asks the agent to read the board now and answer what is on it, including any questions you placed.",
-      "Use it when your drawing or questions are ready for the agent to look at."
-    ],
-    "board-editing": [
-      "Editing",
-      "Ticked while you are still changing the board, so that the agent waits; untick it when you are done.",
-      "Keeps the agent from acting on a drawing you have not finished."
+    "board-koinographa": [
+      "Koinographa notice",
+      "A line saying that boards are now Koinographa's, and that this earlier board stays here as it was.",
+      "Use Koinographa for a board the agent can read and change."
     ],
     "board-fit": [
       "Fit",
       "Zooms the board to show everything on it.",
       "Use it to get the whole drawing back in view."
-    ],
-    "board-copy-path": [
-      "Copy the board's path",
-      "Copies the path of the board's text version, which an agent can read.",
-      "Use it to give the board to an agent in another session or tool."
     ],
     "board-side-left": [
       "Board on the left",
@@ -354,11 +344,6 @@
       "Board at the bottom",
       "Places the board below the other panels.",
       "Suits a tall or narrow window."
-    ],
-    "question-typing": [
-      "Question",
-      "A question for the agent, in a balloon pointing at the spot you clicked on the board.",
-      "It is sent with the board's next Review, and the agent's answer appears joined to it."
     ],
     "manual-search": [
       "Search lessons",
@@ -435,7 +420,7 @@
     "board-menu-": [
       "Board menu item",
       "An action from the board's menu.",
-      "Use the board's menu to add a question or remove a settled exchange."
+      "Use the board's menu to remove a settled exchange from an earlier board."
     ]
   }
 }
