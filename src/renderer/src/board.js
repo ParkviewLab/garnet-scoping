@@ -440,6 +440,7 @@ export async function mountBoard(container) {
   koino.className = 'board-koinographa muted'
   koino.dataset.ui = 'board-koinographa'
   koino.textContent = 'Boards are now Koinographa’s. This board is kept here as it was; agents no longer read or change it, and nothing on it is sent to them.'
+  koino.title = koino.textContent
   head.append(signals, koino, paths, statusEl)
   showState(info.state ?? boardState)
   window.garnet.board.onState(showState)

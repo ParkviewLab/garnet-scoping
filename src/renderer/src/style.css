@@ -742,6 +742,14 @@ body.resizing.rows {
   border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
+.board-koinographa {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
 .board-paths {
   color: var(--muted);
   white-space: nowrap;
