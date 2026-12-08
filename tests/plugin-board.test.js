@@ -38,6 +38,41 @@ describe('the board is no longer offered by the plugin', () => {
   })
 })
 
+describe('the release of a hold', () => {
+  function signalsOf(state) {
+    const snippet = read('garnet-watch.sh').match(/-e '([\s\S]*?)' "\$state"/)[1]
+    const dir = mkdtempSync(join(tmpdir(), 'garnet-watch-'))
+    try {
+      const file = join(dir, 's.state.json')
+      writeFileSync(file, JSON.stringify({ discuss: [], notes: [], away: {}, ...state }))
+      return execFileSync(process.execPath, ['-e', snippet, file], { encoding: 'utf8' })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }
+  it('is a signal of its own, keyed by the time of release, so that the watcher wakes the session', () => {
+    const out = signalsOf({ hold: 'off', releasedAt: '2026-12-08T10:00:00Z' })
+    expect(out).toMatch(/^release 2026-12-08T10:00:00Z\tThe hold is released/m)
+  })
+  it('is not reported while a hold stands, or when none was ever released', () => {
+    expect(signalsOf({ hold: 'requested', holdAt: 'T', releasedAt: '2026-12-08T10:00:00Z' })).not.toContain('release')
+    expect(signalsOf({ hold: 'holding', holdAt: 'T' })).not.toContain('release')
+    expect(signalsOf({ hold: 'off' }).trim()).toBe('')
+  })
+})
+
+describe('what the agent is told to do', () => {
+  it('names desk_answer, and offers the request file only as the fallback, in the rules, the channel and the start notice', () => {
+    const rules = readFileSync(new URL('../rules.md', HOOKS), 'utf8')
+    expect(rules).toContain('desk_answer')
+    expect(rules).toMatch(/only where it is not offered/)
+    expect(rules).toMatch(/release/i)
+    const channel = readFileSync(new URL('../../../channel/garnet-channel.mjs', HOOKS), 'utf8')
+    expect(channel).toContain('desk_answer')
+    expect(channel).not.toMatch(/sending requests to/)
+  })
+})
+
 describe('desk_answer', () => {
   async function setup(outcome) {
     const { register } = await import('../setup/garnet-scoping/hooks/register.ts')

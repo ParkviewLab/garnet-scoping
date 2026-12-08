@@ -40,7 +40,7 @@ export const imageFile = (filesDir, fileId, mimeType) => join(filesDir, `${safeI
 // the rows of the Desk they want to discuss (R2.7), and a hold (R2.8): the
 // person asks the agent to stop after its current step ("requested"), the
 // agent confirms it has stopped ("holding"), and the person releases it.
-export const NO_STATE = { editing: false, review: false, reviewAt: null, discuss: [], hold: 'off', holdAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } }
+export const NO_STATE = { editing: false, review: false, reviewAt: null, discuss: [], hold: 'off', holdAt: null, releasedAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } }
 // The keys of a request that changed or answered a board, no longer carried out.
 const BOARD_KEYS = ['add', 'relabel', 'remove', 'removeExchange', 'answers', 'reviewed']
 const HOLDS = new Set(['off', 'requested', 'holding'])
@@ -141,6 +141,8 @@ export function cleanState(raw) {
     discuss: (Array.isArray(raw?.discuss) ? raw.discuss : []).map(cleanMark).filter(Boolean).slice(-100),
     hold: HOLDS.has(raw?.hold) ? raw.hold : 'off',
     holdAt: HOLDS.has(raw?.hold) && raw.hold !== 'off' ? str(raw.holdAt, 40) : null,
+    // When the last hold was released; kept while the hold stays off, so that the watcher can tell the session.
+    releasedAt: HOLDS.has(raw?.hold) && raw.hold !== 'off' ? null : str(raw?.releasedAt, 40),
     questions: (Array.isArray(raw?.questions) ? raw.questions : []).map(cleanQuestion).filter(Boolean).slice(-200),
     notes: (Array.isArray(raw?.notes) ? raw.notes : []).map(cleanNote).filter(Boolean).slice(-100),
     asides: (Array.isArray(raw?.asides) ? raw.asides : []).map(cleanAside).filter(Boolean).slice(-100),
@@ -170,7 +172,7 @@ export function rendition(_elements, { title = null, requestPath = '', statePath
         ? `requested${state.holdAt ? ` at ${state.holdAt}` : ''} (finish the step you are in, start no other, send "holding": true, and wait until the person releases it)`
         : state.hold === 'holding'
           ? 'holding (you have stopped; wait until the person releases the hold)'
-          : 'no'
+          : `no${state.releasedAt ? ` (released at ${state.releasedAt}: the hold has ended, and you may start work again)` : ''}`
     }`,
     `Discuss: ${(() => {
       const open = (state.discuss ?? []).filter((m) => m.status === 'open')
@@ -184,10 +186,11 @@ export function rendition(_elements, { title = null, requestPath = '', statePath
     })()}`,
     '',
     'This file is written by garnet-scoping whenever the board changes; do not edit it.',
-    `To answer a signal, write a request to ${requestPath || '<id>.request.json'} as JSON. The app applies it and deletes the file. Boards are now Koinographa's: garnet-scoping does not change a board for the agent.`,
-    'For each open "discuss" item, answer the person in the conversation, then include "discussed": [ { "id": "…", "answer": "a line shown on the Desk" } ].',
-    'When a hold is requested, finish the step you are in, start no other, include "holding": true, and wait until the Hold line reads "no".',
-    'To pin a one-line note to an item instead of stopping to ask (an assumption you made, or something you want looked at), include "notes": [ { "on": "plan:<step text>" | "file:<path>" | "last-message", "text": "Assumed: …" } ]; carry on without waiting for the answer.',
+    'To answer a signal, call the tool desk_answer with the keys below (discussed, holding, notes); it applies them at once and says what became of the call. Boards are now Koinographa\'s: garnet-scoping does not change a board for the agent, and desk_answer takes no board key.',
+    'For each open "discuss" item, answer the person in the conversation, then call desk_answer with discussed: [ { "id": "…", "answer": "a line shown on the Desk" } ].',
+    'When a hold is requested, finish the step you are in, start no other, call desk_answer with holding: true, and wait until the Hold line reads "no". When it does (a release notice says so), the hold has ended: take up work again.',
+    'To pin a one-line note to an item instead of stopping to ask (an assumption you made, or something you want looked at), call desk_answer with notes: [ { "on": "plan:<step text>" | "file:<path>" | "last-message", "text": "Assumed: …" } ]; carry on without waiting for the answer.',
+    `Only where desk_answer is not offered, write the same keys as JSON to ${requestPath || '<id>.request.json'}; the app applies it and deletes the file.`,
     '',
     'The board itself is not described here: boards are Koinographa\'s.',
   )
@@ -304,7 +307,10 @@ export function openBoard(id, { title = null, dir = BOARDS, onExternal, onState,
     await stateLoaded
     const before = state
     state = cleanState({ ...state, ...next, discuss: next.discuss ?? state.discuss })
-    if (state.hold !== before.hold) state.holdAt = state.hold === 'off' ? null : now()
+    if (state.hold !== before.hold) {
+      state.holdAt = state.hold === 'off' ? null : now()
+      state.releasedAt = state.hold === 'off' ? now() : null
+    }
     await mkdir(dir, { recursive: true })
     await writeAtomic(p.state, JSON.stringify(state, null, 2))
     await writeRendition()

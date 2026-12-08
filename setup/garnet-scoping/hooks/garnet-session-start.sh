@@ -8,6 +8,6 @@
 # is started by Claude Code (garnet-rewake.sh, at the end of each turn and on
 # resume).
 [ -d /Applications/garnet-scoping.app ] || [ -d /opt/garnet-scoping ] || [ -d "$HOME/.garnet-scoping" ] || exit 0
-echo "garnet-scoping is installed. Its signals (Discuss, Hold, notes, Away) reach this session by themselves: Claude Code runs the watcher as a hook and wakes the session when one arrives. Do not start a watcher yourself. Handle each signal as these rules say:"
+echo "garnet-scoping is installed. Its signals (Discuss, Hold and its release, notes, Away) reach this session by themselves: Claude Code runs the watcher as a hook and wakes the session when one arrives. Do not start a watcher yourself. Handle each signal as these rules say:"
 echo
 cat "$(dirname "$0")/../rules.md"

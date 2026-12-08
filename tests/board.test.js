@@ -147,6 +147,10 @@ describe('the board on disk', () => {
     const text = await readFile(b.paths.rendition, 'utf8')
     expect(text).toMatch(/^Hold: requested at /m)
     expect(text).not.toContain('"One"')
+    // Answers are made with desk_answer, not by writing the request file by hand.
+    expect(text).toContain('desk_answer')
+    expect(text).toMatch(/Only where desk_answer is not offered, write the same keys as JSON to .*\.request\.json/)
+    expect(text).not.toMatch(/write a request to/)
     // The rendition no longer carries Editing, Review or Questions lines, nor how to change a board.
     expect(text).not.toMatch(/^(Editing|Review|Questions):/m)
     expect(text).not.toMatch(/"relabel"|"removeExchange"|"reviewed"|"answers"/)
@@ -159,8 +163,8 @@ describe('the board on disk', () => {
   })
 
   it('cleans a state read from disk', () => {
-    expect(cleanState({ editing: 'yes', review: true, reviewAt: 5, x: 1 })).toEqual({ editing: false, review: true, reviewAt: null, discuss: [], hold: 'off', holdAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } })
-    expect(cleanState(null)).toEqual({ editing: false, review: false, reviewAt: null, discuss: [], hold: 'off', holdAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } })
+    expect(cleanState({ editing: 'yes', review: true, reviewAt: 5, x: 1 })).toEqual({ editing: false, review: true, reviewAt: null, discuss: [], hold: 'off', holdAt: null, releasedAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } })
+    expect(cleanState(null)).toEqual({ editing: false, review: false, reviewAt: null, discuss: [], hold: 'off', holdAt: null, releasedAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } })
     const marks = cleanState({ discuss: [{ id: 'd1', panel: 'plan', key: 'plan:0', text: 'One', status: 'open', answer: 'x' }, { id: 'd2', panel: 'elsewhere', key: 'k' }, null] }).discuss
     expect(marks).toEqual([{ id: 'd1', panel: 'plan', key: 'plan:0', text: 'One', note: null, at: null, status: 'open', answer: null, answeredAt: null }])
   })
@@ -210,7 +214,13 @@ describe('the board on disk', () => {
     await b.setState({ hold: 'off' })
     const st = await b.state()
     expect([st.hold, st.holdAt]).toEqual(['off', null])
-    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Hold: no$/m)
+    // The release is recorded and stated, so that a session learns the hold has ended.
+    expect(st.releasedAt).toMatch(/^\d{4}-.*Z$/)
+    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Hold: no \(released at .*the hold has ended/m)
+    // A new hold clears the release; a hold never held has none.
+    await b.setState({ hold: 'requested' })
+    expect((await b.state()).releasedAt).toBe(null)
+    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Hold: requested/m)
     b.close()
   })
 

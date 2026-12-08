@@ -50,7 +50,7 @@ Any row of Plan, Now, Trail, Memory or For you can be marked to discuss: the rig
 
 ## Hold, for the agent
 
-The Hold button on a session's window asks the agent to stop after its current step. The state file's `"hold"` reads `"requested"`, and the rendition's Hold line says so. The agent finishes the step it is in, starts no other, and confirms with `{"holding": true}`; the button then shows "Holding". The person releases the hold with the same button, and `"hold"` returns to `"off"`. Nothing running is cancelled.
+The Hold button on a session's window asks the agent to stop after its current step. The state file's `"hold"` reads `"requested"`, and the rendition's Hold line says so. The agent finishes the step it is in, starts no other, and confirms with `{"holding": true}`; the button then shows "Holding". The person releases the hold with the same button, and `"hold"` returns to `"off"`, with `"releasedAt"` recording when. The release is a signal like the others: the watcher (or the channel) wakes an idle session with a notice that the hold has ended, a session that was working learns it when its turn ends, and the rendition's Hold line reads "no (released at …)". The agent answers its signals with the tool `desk_answer`; the rendition and the rules say so, and give the request file only as a fallback. Nothing running is cancelled.
 
 ## Signals reaching the agent
 
