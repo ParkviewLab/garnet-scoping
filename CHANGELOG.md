@@ -4,6 +4,26 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+## [v0.17.0] - 2026-12-08
+
+### Highlights
+
+The board's agent-facing side now belongs to Koinographa: garnet-scoping no longer registers `board_read`, `board_change` or `board_answer`, and sessions have no board tools until Koinographa's plugin is installed. In their place the plugin registers a single tool, `desk_answer`, for the Desk's own signals — Hold, Discuss, Away, Asides and Notes still reach sessions, while board review and questions do not; the board panel, the session rendition, the manual and the docs have been reworded to match, and manual lessons 20 to 24 are withdrawn. The transcript reader has also been checked against Claude Code 2.1.328, where a new `relocated` record type is now ignored rather than raising the Desk's notice about unknown record kinds.
+
+### Breaking changes
+
+- Hand the board's tools and signals to Koinographa (#121)
+
+### Bug fixes
+
+- Claude Code 2.1.328 compatibility (#118)
+
+### Docs
+
+- Idea: seeing sessions on other machines on the LAN (#117)
+- Idea: the LAN sessions design, proposed (#119)
+- Remove what the board handover made untrue (#122)
+
 ## [v0.16.0] - 2026-11-21
 
 ### Highlights
