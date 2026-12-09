@@ -57,7 +57,7 @@ export function setupTexts() {
 3. Delete ~/.claude/hooks/garnet-watch.sh, ~/.claude/hooks/garnet-rewake.sh and ~/.claude/hooks/garnet-session-start.sh.
 4. Delete the folder ~/.claude/mods/garnet-board.
 5. In ~/.claude/CLAUDE.md, remove the section headed "## garnet-scoping signals", up to the next heading of the same or a higher level; the plugin now gives each session these rules.
-The plugin's hooks and board tools take effect in sessions started from then on.`
+The plugin's hooks take effect in sessions started from then on.`
   const command = `claude --mcp-config ${MCP_PATH.replace(homedir(), '~')} --dangerously-load-development-channels server:garnet`
   return { install, update, earlier, mcp: channelConfig(), mcpPath: MCP_PATH, command }
 }
@@ -83,9 +83,9 @@ export function openSetupInfo() {
   a{color:var(--accent)}
 </style><main>
 <h1>Set-up Info</h1>
-<p>garnet-scoping shows each session; these steps let your signals (Review on the board, Discuss on a row, Hold) reach Claude even when you send no message.</p>
+<p>garnet-scoping shows each session; these steps let your signals (Discuss on a row, Hold, Away) reach Claude even when you send no message.</p>
 <h2>1. Install the garnet-scoping plugin (once)</h2>
-<p>The plugin brings the watcher, the board tools and the rules for answering your signals into every Claude Code session. Run these two commands in a terminal; the plugin takes effect in sessions started afterwards, and is listed on the Claude app's Plugins page.</p>
+<p>The plugin brings the watcher and the rules for answering your signals into every Claude Code session. Run these two commands in a terminal; the plugin takes effect in sessions started afterwards, and is listed on the Claude app's Plugins page.</p>
 ${block('install', t.install)}
 <h2>2. After each update of garnet-scoping</h2>
 <p>When a session window says the plugin is of another version, run these:</p>

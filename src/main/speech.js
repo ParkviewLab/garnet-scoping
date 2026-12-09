@@ -72,7 +72,6 @@ export function parseVoices(body) {
 const KIND = {
   waiting: { one: (e) => `${e.title} is waiting${e.why ? `: ${e.why}` : ''}.`, many: 'waiting' },
   finished: { one: (e) => `${e.title} has finished; your turn.`, many: 'finished their turns' },
-  board: { one: (e) => `${e.title} answered ${e.what ?? 'you'} on the board.`, many: 'answered on the board' },
 }
 const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
 const list = (names) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`)
@@ -192,9 +191,9 @@ export function createSpeech({ settings, onStatus = () => {}, sock = socketPath(
 
   const stop = () => request(sock, 'POST', '/stop', {}).then(() => true, () => false)
 
-  // An event A, B or D, spoken if its setting is on; events that arrive
+  // An event A or B, spoken if its setting is on; events that arrive
   // within 1.5 seconds of each other are said in one sentence (R22.5).
-  const SETTING = { waiting: 'waiting', finished: 'finished', board: 'board' }
+  const SETTING = { waiting: 'waiting', finished: 'finished' }
   function event(e) {
     if (!settings().speech?.[SETTING[e.kind]]) return
     if (burst.some((b) => b.kind === e.kind && b.id === e.id)) return

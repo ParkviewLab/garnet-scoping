@@ -29,7 +29,7 @@ Work on a branch `fix-claude-code-<version>`. The repository is public: what is 
 
    saved as `ro.sb` outside the repository and run as `sandbox-exec -f ro.sb claude agents --json`.
 6. **Check spawned sessions.** The desktop app's records under `~/Library/Application Support/Claude/claude-code-sessions/*/*/local_*.json` still carry `cliSessionId`, and `spawnedFrom.sessionId` where a session was started by another (R20).
-7. **Check the plugin and the hooks.** In a session running the new version: the SessionStart hook's rules appear at start and after compaction; the transcript's `stop_hook_summary` records show no failed hooks (`failedHookErrorIndexes` empty, from 2.1.328); the board tools `mcp__garnet-scoping__board_*` are offered; a Review on the board wakes the idle session.
+7. **Check the plugin and the hooks.** In a session running the new version: the SessionStart hook's rules appear at start and after compaction; the transcript's `stop_hook_summary` records show no failed hooks (`failedHookErrorIndexes` empty, from 2.1.328); no board tool `mcp__garnet-scoping__board_*` is offered (boards are Koinographa's); a Discuss mark on a row wakes the idle session.
 8. **Raise the range.** Set `CHECKED_VERSIONS.highest` to the version checked, and the same version in `README.md` and in `docs/design.md` ("Versions checked"). Run `npm run lint` and `npx vitest run`, rerun step 2 (it should report no transcripts above the new bound), and add a row to the record below.
 9. **Open the pull request** into `develop`, titled `fix: Claude Code <version> compatibility`, its description listing what each step found. The merge and the release (a patch release) each need the owner's ask.
 

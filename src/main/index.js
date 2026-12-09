@@ -120,12 +120,8 @@ function openSession(info, { sessions = false, demo = false, query = {}, bounds 
       entry.board = openBoard(info.id, {
         title: info.title,
         dir: dirs.boards,
-        onRequest: (r) => send('board:request', r),
         onExternal: (elements) => send('board:external', elements),
-        onPending: () => send('board:pending'),
         onDelivery: (d) => send('board:delivery', d),
-        // R22.2 D: the agent answered on the board. Never for the manual's demo.
-        onAnswered: ({ answered }) => !demo && speech?.event({ kind: 'board', id: info.id, title: titleOf(info.id) ?? info.title ?? 'A session', what: answered === 1 ? 'your question' : answered > 1 ? 'your questions' : 'your review' }),
         onState: (state) => {
           send('board:state', state)
           updateLive()
@@ -327,9 +323,7 @@ function registerIpc() {
   ipcMain.handle('session:discuss', (e, op) => entryOf(e)?.boardReady.then((b) => b.discuss(op)))
   ipcMain.handle('board:save', (e, scene) => entryOf(e)?.boardReady.then((b) => b.save(scene)))
   ipcMain.handle('board:ready', (e) => entryOf(e)?.boardReady.then((b) => b.ready()))
-  ipcMain.handle('board:outcome', (e, o) => entryOf(e)?.boardReady.then((b) => b.outcome(o)))
   ipcMain.handle('board:delivery', (e) => entryOf(e)?.boardReady.then((b) => b.delivery()))
-  ipcMain.handle('board:picture', (e, qid, bytes) => entryOf(e)?.boardReady.then((b) => b.picture(qid, bytes)))
   // Files the agent delivered in this session: opened with their default
   // app, or read for the in-app preview. Only delivered files are served.
   const delivered = (e, p) => {

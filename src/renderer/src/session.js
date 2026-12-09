@@ -203,9 +203,8 @@ function showAway(state) {
   if (!a.on && a.at && a.backAt && seen !== a.backAt) {
     const within = (ts) => ts && ts >= a.at && ts <= a.backAt
     const n = (state.notes ?? []).filter((x) => within(x.at)).length
-    const q = (state.questions ?? []).filter((x) => within(x.answeredAt)).length
     const s = (state.asides ?? []).filter((x) => within(x.answeredAt)).length
-    box.replaceChildren(el('span', null, `While you were away (${clock(a.at)} to ${clock(a.backAt)}): ${n} note${n === 1 ? '' : 's'} from the agent, ${q} answer${q === 1 ? '' : 's'} on the board${s ? `, ${s} aside${s === 1 ? '' : 's'} answered` : ''}. The agent takes you through what is pending in the conversation.`))
+    box.replaceChildren(el('span', null, `While you were away (${clock(a.at)} to ${clock(a.backAt)}): ${n} note${n === 1 ? '' : 's'} from the agent${s ? `, ${s} aside${s === 1 ? '' : 's'} answered` : ''}. The agent takes you through what is pending in the conversation.`))
     const ok = el('button', null, 'Dismiss')
     ok.type = 'button'
     ok.addEventListener('click', () => {
@@ -1084,7 +1083,7 @@ function receipt(key, answered, kind = 'signal') {
 function showDelivery(d) {
   if (d) delivery = d
   const warn = $('watch-warning')
-  const waiting = marks.filter((m) => m.status === 'open').length + (boardStateNow?.review ? 1 : 0) + (boardStateNow?.hold === 'requested' ? 1 : 0)
+  const waiting = marks.filter((m) => m.status === 'open').length + (boardStateNow?.hold === 'requested' ? 1 : 0)
   const working = !delivery.watching && myState === 'working'
   warn.hidden = delivery.watching
   warn.classList.toggle('quiet', working)
@@ -1239,11 +1238,6 @@ window.garnet.speech.onChanged((st) => {
   speechChanged()
 })
 layout()
-// A request from the agent waits until the board is open: mark its toggle.
-window.garnet.board.onPending(() => {
-  if (!boardMounted) $('tog-board').classList.add('pending')
-})
-
 async function refresh() {
   const next = await window.garnet.view()
   if (!next) return

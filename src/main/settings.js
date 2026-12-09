@@ -10,7 +10,7 @@ import { mkdir, writeFile, rename } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 export const BOARD_SIDES = ['left', 'right', 'top', 'bottom']
-export const SPEECH = { waiting: false, finished: false, board: false, readAloud: false, voice: null }
+export const SPEECH = { waiting: false, finished: false, readAloud: false, voice: null }
 export const DEFAULTS = { boardSide: 'right', speech: SPEECH }
 
 // Keeps only known keys with valid values, so a damaged file falls back to
@@ -20,7 +20,7 @@ export function clean(raw) {
   if (raw && BOARD_SIDES.includes(raw.boardSide)) out.boardSide = raw.boardSide
   const sp = raw?.speech
   if (sp && typeof sp === 'object') {
-    for (const k of ['waiting', 'finished', 'board', 'readAloud']) out.speech[k] = sp[k] === true
+    for (const k of ['waiting', 'finished', 'readAloud']) out.speech[k] = sp[k] === true
     if (typeof sp.voice === 'string' && /^[a-z]{1,3}_[a-z0-9]+$/.test(sp.voice)) out.speech.voice = sp.voice
   }
   return out
