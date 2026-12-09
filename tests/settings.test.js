@@ -21,8 +21,8 @@ describe('the settings', () => {
     await rm(dir, { recursive: true, force: true })
   })
   it('keeps every speech feature off until turned on, and a valid voice only (R22.2, R22.4)', () => {
-    expect(DEFAULTS.speech).toEqual({ waiting: false, finished: false, board: false, readAloud: false, voice: null })
-    expect(clean({ speech: { waiting: true, finished: 'yes', voice: 'bf_emma' } }).speech).toEqual({ waiting: true, finished: false, board: false, readAloud: false, voice: 'bf_emma' })
+    expect(DEFAULTS.speech).toEqual({ waiting: false, finished: false, readAloud: false, voice: null })
+    expect(clean({ speech: { waiting: true, finished: 'yes', voice: 'bf_emma' } }).speech).toEqual({ waiting: true, finished: false, readAloud: false, voice: 'bf_emma' })
     expect(clean({ speech: { voice: '../x' } }).speech.voice).toBeNull()
   })
 })

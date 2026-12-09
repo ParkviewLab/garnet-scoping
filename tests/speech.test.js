@@ -11,7 +11,6 @@ describe('sentence', () => {
   it('says one event as it is', () => {
     expect(sentence([{ kind: 'waiting', title: 'A', why: 'permission to run npm test' }])).toBe('A is waiting: permission to run npm test.')
     expect(sentence([{ kind: 'finished', title: 'B' }])).toBe('B has finished; your turn.')
-    expect(sentence([{ kind: 'board', title: 'C', what: 'your question' }])).toBe('C answered your question on the board.')
   })
   it('names a burst together in one sentence (R22.5)', () => {
     const w = (t) => ({ kind: 'waiting', title: t })

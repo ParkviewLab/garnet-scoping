@@ -16,7 +16,6 @@ for (const r of radios) {
 const EXAMPLE = {
   waiting: 'Garnet-Scoping Development is waiting: permission to run npm test.',
   finished: 'macOS LAN co-op RTS game has finished; your turn.',
-  board: 'Garnet-Scoping Development answered your question on the board.',
 }
 const boxes = [...document.querySelectorAll('.speech-opt input[data-key]')]
 const tries = [...document.querySelectorAll('[data-try]')]

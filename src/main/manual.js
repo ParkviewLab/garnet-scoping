@@ -90,7 +90,7 @@ export function rebase(text, dir, now = Date.now(), age = LAST_AGE_MS) {
 
 // What an `agent` step writes into the demo's copy, as the agent would: a
 // request to its board, or an answer to the person's last aside. `$last` in
-// "discussed" stands for the last request still open, and `$lastQuestion` in
+// "discussed" stands for the last request still open, in
 // "answers" for the last question still open.
 export async function agentStep(boards, request) {
   const state = JSON.parse(await readFile(join(boards, `${DEMO_ID}.state.json`), 'utf8').catch(() => '{}'))
@@ -101,11 +101,8 @@ export async function agentStep(boards, request) {
   }
   const open = (state.discuss ?? []).filter((m) => m.status === 'open')
   const discussed = Array.isArray(request.discussed) ? request.discussed.map((d) => (d.id === '$last' ? { ...d, id: open.at(-1)?.id ?? null } : d)).filter((d) => d.id) : undefined
-  // __DEMO__ in a request (an image's path) is the copy's folder.
-  // `$lastQuestion` in "answers" stands for the last question still open.
-  const question = (state.questions ?? []).filter((q) => q.status === 'open').at(-1)
-  const answers = Array.isArray(request.answers) ? request.answers.map((a) => (a.id === '$lastQuestion' ? { ...a, id: question?.id ?? null } : a)).filter((a) => a.id) : undefined
-  const text = JSON.stringify({ ...request, ...(discussed ? { discussed } : {}), ...(answers ? { answers } : {}) }).replaceAll('__DEMO__', dirname(boards))
+  // __DEMO__ in a request is the copy's folder.
+  const text = JSON.stringify({ ...request, ...(discussed ? { discussed } : {}) }).replaceAll('__DEMO__', dirname(boards))
   await writeFile(join(boards, `${DEMO_ID}.request.json`), text)
 }
 

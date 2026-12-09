@@ -12,16 +12,10 @@ const PANELS = { plan: 'Plan', now: 'Now', trail: 'Trail', memory: 'Memory' }
 // as numbers.
 const strings = (meta) => Object.fromEntries(Object.entries(meta).map(([k, v]) => [k, String(v ?? '')]))
 
-export function signalEvents(prev, next, { rendition = '', statePath = '' } = {}) {
+export function signalEvents(prev, next, { statePath = '' } = {}) {
   const before = prev ?? {}
   const after = next ?? {}
   const events = []
-  if (after.review === true && before.review !== true) {
-    events.push({
-      content: `The person pressed Review on the board: read the board now, at ${rendition}. Answer on the board or in the conversation, then send {"reviewed": true} in a request.`,
-      meta: strings({ signal: 'review', at: after.reviewAt ?? '' }),
-    })
-  }
   const seen = new Set((before.discuss ?? []).filter((m) => m.status === 'open').map((m) => m.id))
   for (const m of after.discuss ?? []) {
     if (m.status !== 'open' || seen.has(m.id)) continue

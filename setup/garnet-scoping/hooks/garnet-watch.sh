@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # garnet-scoping watcher: waits until the person gives this session a new
-# signal from garnet-scoping (Review on the board, a row marked to discuss,
-# or Hold), prints what it saw, and exits. Run it in the background; restart
-# it after handling each signal. A signal already reported is not reported
+# signal from garnet-scoping (a row marked to discuss, a note answered, Away,
+# Hold, or the release of a hold), prints what it saw, and exits. Run it in
+# the background; restart it after handling each signal. A signal already reported is not reported
 # again, so an answer the app has not yet applied does not make it fire at
 # once. The session's id comes from CLAUDE_CODE_SESSION_ID, which Claude Code
 # sets in every Bash command.
@@ -34,9 +34,8 @@ signals() {
       const out = []
       const where = { plan: "Plan", now: "Now", trail: "Trail", memory: "Memory", foryou: "For you" }
       const one = (t) => String(t ?? "").replace(/\s+/g, " ").slice(0, 300)
-      const asked = (s.questions || []).filter((q) => q.status === "open").length
-      if (s.review) out.push("review " + s.reviewAt + "\tReview: read the board now." + (asked ? " It holds " + asked + " question" + (asked === 1 ? "" : "s") + " for you (under \"## Questions\"); answer each with \"answers\" in a request, or the board_answer tool." : ""))
       if (s.hold === "requested") out.push("hold " + s.holdAt + "\tHold: finish the step in progress, start no other, and wait.")
+      if (s.hold === "off" && s.releasedAt) out.push("release " + s.releasedAt + "\tThe hold is released: it has ended, and the earlier instruction to wait no longer applies. Take up work again, and new work is allowed.")
       for (const n of s.notes || []) if (n.status !== "open" && n.answeredAt)
         out.push("note " + n.id + " " + n.answeredAt + "\tThe person answered your note (id " + n.id + ", \"" + one(n.text) + "\"): " + (n.status === "corrected" ? "corrected: \"" + one(n.reply) + "\"" : n.status) + ".")
       const a = s.away || {}
@@ -48,7 +47,7 @@ signals() {
     echo "$out"
   else
     # Without a working app binary, any standing signal counts.
-    grep -qE '"review": true|"status": "open"|"hold": "requested"' "$state" 2>/dev/null && printf '%s\t%s\n' "$(date +%s)" "A signal is standing; read $state."
+    tr -d '\n' < "$state" 2>/dev/null | grep -qE '"discuss": \[[^]]*"status": "open"|"hold": "requested"' && printf '%s\t%s\n' "$(date +%s)" "A signal is standing; read $state."
   fi
 }
 

@@ -50,3 +50,22 @@ It is a finer form of signalling intent at the point of reading (northstar draft
 Open questions: how a quote is shown on the Desk once sent (a flag on its row with the quoted words, or a mark on the words themselves); whether a quote must carry a note, since quoted words without a question say less than a flag; how a quote of text that later changes (a Last word replaced by a newer message) keeps pointing at what was quoted; whether quotes from the board's text belong here too.
 
 Raised 2026-10-20.
+
+## Seeing sessions on other machines on the LAN
+
+The person runs Claude Code sessions on more than one machine (a Mac and an Ubuntu desktop, say), and garnet-scoping on one cannot see the sessions on the other. The idea: garnet-scoping instances on the same LAN find and talk to one another, so that the person at one machine sees, and acts on, the sessions on every machine. It fits the northstar, since shared perception should not stop at a machine's edge, but it crosses the app's firmest line: axiom 4, R5.4, S2 and P2 say the app makes no network connection, "since a transcript can hold anything", so this would be the first feature to send transcript content over a network.
+
+The design was worked out with the owner on 2026-11-21 and written up as a proposal in the Library (Proposals, "Sessions on other machines for garnet-scoping"), where the reasons, the alternatives set aside and the open questions are recorded. In brief, as ruled:
+
+- **Peers at one version.** garnet-scoping runs on every development machine that runs Claude Code (all have a desktop); each serves its own sessions and shows the others', and all instances must be at the same version, a machine at another version being shown as refused.
+- **Full use, the same UI.** A remote session works as a local one does (Desk, Trail, board, every signal); the Sessions panel gains machine names as its top level, Waiting first stays one list across all machines, the Dock count covers them all, and each session still opens in its own window.
+- **Found by Bonjour, trusted by pairing.** A typed address is the fallback; a found machine is trusted only after the person confirms, once, that both screens show the same six-digit code.
+- **Mutual TLS with pinned certificates.** Each machine's private key is kept with Electron's `safeStorage` (the Keychain, or GNOME Keyring), and LAN sharing is refused without a secure store.
+- **Off by default, private addresses only.** With sharing off, R5.4 is unchanged; with it on, the app reaches only Bonjour and paired peers at private addresses.
+- **Features tied to a machine.** Speech follows each machine's own settings; a remote file is previewed, or opened as a copy, but not shown in the Finder; raw output is fetched for the one action picked, never saved; the serving machine's board file is the single authority.
+
+Set aside: SSH instead of a listener; view only first; one window per machine; a certificate authority (Infisical) for now; answering a session's question from the app, and Claude Code's Remote Control, which goes through Anthropic.
+
+Open: whether to add the feature at all, which the owner is deciding; the wording of the restated axiom 4, R5.4, S2 and P2; and the smaller questions listed in the proposal.
+
+Raised 2026-11-21; proposal written 2026-11-21.

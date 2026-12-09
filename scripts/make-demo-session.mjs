@@ -3,7 +3,7 @@
 //
 // Writes the manual's demo session (R18.5, P16) into manual/demo/: a short,
 // invented transcript in which an agent writes a CSV parser, with the memory
-// note, the file it sends the person, and the board it starts from. Nothing
+// note and the file it sends the person. Nothing
 // here is copied from a real session.
 //
 // Two placeholders are replaced when the manual copies the demo for a lesson:
@@ -91,18 +91,6 @@ Quoted fields may hold the delimiter and line breaks; a doubled quote inside a q
 
 const sample = 'case,example\nempty field,"a,,c"\nquoted comma,"""a,b"""\nquoted line break,"line one\nline two"\ndoubled quote,"say ""hi"""\n'
 
-// The board the demo starts from, as a request the app applies when the copy's
-// board first opens: the shapes a lesson on reading the board points at.
-const board = {
-  add: [
-    { id: 'reader', kind: 'rectangle', text: 'reader.js (lines)', x: 0, y: 0 },
-    { id: 'parser', kind: 'rectangle', text: 'parse.js (fields)', x: 260, y: 0 },
-    { id: 'tests', kind: 'ellipse', text: 'eight tests', x: 260, y: 180 },
-    { kind: 'arrow', from: 'reader', to: 'parser', text: 'lines' },
-    { kind: 'arrow', from: 'tests', to: 'parser' },
-  ],
-}
-
 // The other sessions the demo's Sessions panel lists (lessons 1 to 6), each
 // a short transcript of its own, and the state the manual gives it: one
 // waiting on a question, one idle, one no longer running. `age` is how many
@@ -135,5 +123,4 @@ mkdirSync(join(OUT, 'csv-parser', 'samples'), { recursive: true })
 writeFileSync(join(OUT, 'session.jsonl'), records.map((r) => JSON.stringify(r)).join('\n') + '\n')
 writeFileSync(join(OUT, 'memory', 'csv-quirks.md'), memory)
 writeFileSync(join(OUT, 'csv-parser', 'samples', 'edge-cases.csv'), sample)
-writeFileSync(join(OUT, 'boards', `${DEMO_ID}.request.json`), JSON.stringify(board, null, 2) + '\n')
 console.log(`wrote ${records.length} records and the demo's files to ${OUT}`)

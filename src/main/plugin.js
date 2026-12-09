@@ -43,7 +43,7 @@ export async function writeMarketplace(from, version, to = MARKET_DIR) {
     await put(join(plugin, f), data)
   }
   for (const f of await filesUnder(plugin).catch(() => [])) if (!shipped.includes(f)) await rm(join(plugin, f), { force: true })
-  const market = { name: MARKET, owner: { name: 'garnet-scoping' }, plugins: [{ name: PLUGIN, source: `./${PLUGIN}`, description: 'garnet-scoping inside Claude Code: the signal watcher, the board tools and the rules', version }] }
+  const market = { name: MARKET, owner: { name: 'garnet-scoping' }, plugins: [{ name: PLUGIN, source: `./${PLUGIN}`, description: 'garnet-scoping inside Claude Code: the signal watcher, the Desk tool and the rules', version }] }
   await put(join(to, '.claude-plugin', 'marketplace.json'), JSON.stringify(market, null, 2) + '\n')
 }
 

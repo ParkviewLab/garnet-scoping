@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdtemp, rm, readFile, writeFile, readdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { rendition, mergeElements, openBoard, cleanState, inheritBoard } from '../src/main/board.js'
+import { rendition, mergeElements, openBoard, cleanState, inheritBoard, NO_STATE } from '../src/main/board.js'
 
 const shape = (id, type, text, extra = {}) => [
   { id, type, x: 10, y: 20, width: 180, height: 80, version: 1, boundElements: [{ id: `${id}-t`, type: 'text' }], ...extra },
@@ -21,17 +21,16 @@ async function until(cond, ms = 5000) {
 const arrow = (id, from, to) => ({ id, type: 'arrow', x: 0, y: 0, width: 1, height: 1, version: 1, startBinding: { elementId: from }, endBinding: { elementId: to } })
 
 describe('the rendition', () => {
-  it('lists shapes with their written text and connections by id', () => {
-    const els = [...shape('a', 'rectangle', 'Smalt API'), ...shape('b', 'ellipse', 'Flax Binding'), arrow('x', 'a', 'b')]
-    const text = rendition(els, { title: 'Demo', requestPath: '/boards/s.request.json' })
+  it('states the Desk’s signals and no part of the board', () => {
+    const els = [...shape('a', 'rectangle', 'Smalt API'), ...shape('b', 'ellipse', 'Flax Binding'), arrow('x', 'a', 'b'), { id: 't', type: 'text', x: 0, y: 0, width: 1, height: 1, version: 1, text: 'free', originalText: 'free' }, { id: 'i', type: 'image', fileId: 'f', x: 0, y: 0, width: 1, height: 1, version: 1 }]
+    const state = { ...NO_STATE, hold: 'requested', questions: [{ id: 'q1', exchange: 'x1', status: 'open', text: 'Why?', about: 'a', follows: null, picture: null, answer: null }] }
+    const text = rendition(els, { title: 'Demo', requestPath: '/boards/s.request.json', state, imagePath: () => '/p.png' })
     expect(text).toContain('# Board: Demo')
     expect(text).toContain('/boards/s.request.json')
-    expect(text).toContain('- [a] rectangle "Smalt API" at (10, 20) 180×80')
-    expect(text).toContain('- [x] [a] "Smalt API" → [b] "Flax Binding"')
-  })
-  it('leaves out deleted elements', () => {
-    const text = rendition([...shape('a', 'rectangle', 'Gone', { isDeleted: true })])
-    expect(text).toContain('## Shapes\n- (none)')
+    expect(text).toMatch(/^Hold: requested/m)
+    expect(text).toContain('## Asides')
+    expect(text).toContain('## Notes')
+    for (const gone of ['## Shapes', '## Connections', '## Free text', '## Images', '## Questions', '## Other', 'Smalt API', 'Flax Binding', '/p.png', 'Why?', 'your answer']) expect(text).not.toContain(gone)
   })
 })
 
@@ -48,7 +47,7 @@ describe('notes from the agent (R14)', () => {
     const { noteTarget } = await import('../src/main/board.js')
     expect(noteTarget('plan:Write tests')).toEqual({ panel: 'plan', key: 'plan:Write tests' })
     expect(noteTarget('file:/tmp/a.png')).toEqual({ panel: 'foryou', key: 'file:/tmp/a.png' })
-    expect(noteTarget('shape:abc')).toEqual({ panel: 'board', key: 'abc' })
+    expect(noteTarget('shape:abc')).toBeNull() // boards are Koinographa's
     expect(noteTarget('last-message')).toEqual({ panel: 'lastword', key: 'lastword' })
     expect(noteTarget('somewhere')).toBeNull()
   })
@@ -68,123 +67,111 @@ describe('the board on disk', () => {
   })
 
   it('saves the board and its rendition, atomically', async () => {
-    const b = openBoard('s1', { dir, onRequest() {}, onExternal() {} })
+    const b = openBoard('s1', { dir, onExternal() {} })
     await b.save({ elements: shape('a', 'rectangle', 'One') })
     const data = JSON.parse(await readFile(b.paths.board, 'utf8'))
     expect(data.elements).toHaveLength(2)
-    expect(await readFile(b.paths.rendition, 'utf8')).toContain('"One"')
+    expect(await readFile(b.paths.rendition, 'utf8')).not.toContain('"One"')
     expect((await readdir(dir)).filter((n) => n.endsWith('.tmp'))).toEqual([])
     b.close()
   })
 
-  it('keeps a request on disk until the window is ready, then hands it over and removes it', async () => {
-    const got = []
-    let pending = 0
-    const b = openBoard('s2', { dir, onRequest: (r) => got.push(r), onExternal() {}, onPending: () => pending++ })
+  it('no longer carries out a request that changes or answers a board, and says why', async () => {
+    const b = openBoard('s2', { dir, onExternal() {} })
+    await b.setState({ review: true })
     await new Promise((r) => setTimeout(r, 50))
-    await writeFile(b.paths.request, JSON.stringify({ add: [{ id: 'z', kind: 'rectangle', text: 'Z' }] }))
-    await until(() => pending > 0)
-    expect(got).toEqual([])
-    b.ready()
-    await until(() => got.length > 0)
-    expect(got).toEqual([{ request: { add: [{ id: 'z', kind: 'rectangle', text: 'Z' }] } }])
+    await writeFile(b.paths.request, JSON.stringify({ requestId: 'q1', add: [{ id: 'z', kind: 'rectangle', text: 'Z' }], reviewed: true, answers: [{ id: 'q', text: 'x' }] }))
+    await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q1'))
+    const o = JSON.parse(await readFile(b.paths.outcome, 'utf8'))
+    expect(o).toMatchObject({ requestId: 'q1', ok: false })
+    expect(o.error).toMatch(/Koinographa.*add, reviewed, answers|Koinographa.*add.*reviewed/)
+    // The request is removed, nothing is applied, and the standing Review is untouched (read from disk).
     await expect(readFile(b.paths.request)).rejects.toThrow()
+    expect(JSON.parse(await readFile(b.paths.state, 'utf8')).review).toBe(true)
     b.close()
   })
 
-  it('writes the outcome of each request for the board tools (R12.1)', async () => {
-    const b = openBoard('s5', { dir, onRequest() {}, onExternal() {} })
-    await new Promise((r) => setTimeout(r, 50))
-    await writeFile(b.paths.request, JSON.stringify({ requestId: 'q1', add: [{ kind: 'rectangle', text: 'Q' }] }))
-    await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q1'))
-    expect(JSON.parse(await readFile(b.paths.outcome, 'utf8'))).toMatchObject({ requestId: 'q1', queued: true })
-    b.ready()
-    await b.outcome({ requestId: 'q1', added: 1, problems: [] })
-    expect(JSON.parse(await readFile(b.paths.outcome, 'utf8'))).toMatchObject({ requestId: 'q1', ok: true, added: 1 })
-    await writeFile(b.paths.request, JSON.stringify({ requestId: 'q2', reviewed: true }))
+  it('still applies the Desk’s keys of a request, beside refused board keys', async () => {
+    const states = []
+    const b = openBoard('s5', { dir, onExternal() {}, onState: (st) => states.push(st) })
+    await b.discuss({ op: 'mark', mark: { panel: 'plan', key: 'plan:0', text: 'One', note: null } })
+    const [m] = (await b.state()).discuss
+    await writeFile(b.paths.request, JSON.stringify({ requestId: 'q2', discussed: [{ id: m.id, answer: 'ok' }], notes: [{ on: 'shape:a', text: 'no' }, { on: 'plan:0', text: 'Assumed: x' }], remove: ['a'] }))
     await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q2'))
-    expect(JSON.parse(await readFile(b.paths.outcome, 'utf8'))).toMatchObject({ requestId: 'q2', reviewed: true })
+    const o = JSON.parse(await readFile(b.paths.outcome, 'utf8'))
+    expect(o).toMatchObject({ ok: true, discussed: 1, pinned: 1, notesRefused: 1 })
+    expect(o.error).toBeUndefined()
+    expect(o.problems[0]).toMatch(/Koinographa.*remove/)
+    const st = await b.state()
+    expect(st.discuss[0].status).toBe('answered')
+    expect(st.notes.map((n) => n.on.panel)).toEqual(['plan'])
+    b.close()
+  })
+
+  it('asks for nothing with "reviewed": false or an empty list, and confirms a hold beside board keys', async () => {
+    const b = openBoard('s11', { dir, onExternal() {} })
+    await b.setState({ hold: 'requested' })
+    await writeFile(b.paths.request, JSON.stringify({ requestId: 'q3', reviewed: false, add: [], holding: true, answers: [{ id: 'q', text: 'x' }] }))
+    await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q3'))
+    const o = JSON.parse(await readFile(b.paths.outcome, 'utf8'))
+    expect(o).toMatchObject({ ok: true, holding: true })
+    expect(o.problems).toHaveLength(1)
+    expect(o.problems[0]).toContain('answers')
+    expect(o.problems[0]).not.toMatch(/reviewed|add/)
+    expect((await b.state()).hold).toBe('holding')
+    await writeFile(b.paths.request, JSON.stringify({ requestId: 'q4', reviewed: false, add: [], discussed: [] }))
+    await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('q4'))
+    const n = JSON.parse(await readFile(b.paths.outcome, 'utf8'))
+    expect(n.ok).toBe(true)
+    expect(n.error).toBeUndefined()
+    expect(n.problems).toBeUndefined()
     b.close()
   })
 
   it('reports a request that is not valid JSON', async () => {
-    const got = []
-    const b = openBoard('s3', { dir, onRequest: (r) => got.push(r), onExternal() {} })
+    const b = openBoard('s3', { dir, onExternal() {} })
     b.ready()
     await writeFile(b.paths.request, '{ not json')
-    await until(() => got.length > 0)
-    expect(got[0].error).toMatch(/not valid JSON/)
+    await until(async () => (await readFile(b.paths.outcome, 'utf8').catch(() => '')).includes('not valid JSON'))
     // It is removed, and its outcome says why (R7.4).
     await expect(readFile(b.paths.request)).rejects.toThrow()
     expect(JSON.parse(await readFile(b.paths.outcome, 'utf8')).error).toMatch(/not valid JSON/)
     b.close()
   })
 
-  it('keeps the person’s signals on disk and states them at the head of the rendition', async () => {
+  it('keeps the person’s signals on disk and states them at the head of the rendition, without a board signal', async () => {
     const states = []
-    const b = openBoard('s4', { dir, onRequest() {}, onExternal() {}, onState: (st) => states.push(st) })
+    const b = openBoard('s4', { dir, onExternal() {}, onState: (st) => states.push(st) })
     await b.save({ elements: shape('a', 'rectangle', 'One') })
-    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Editing: no$/m)
-    await b.setState({ editing: true })
-    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Editing: yes/m)
-    await b.setState({ review: true })
-    const saved = JSON.parse(await readFile(b.paths.state, 'utf8'))
-    // Asking for a review ends editing.
-    expect(saved.editing).toBe(false)
-    expect(saved.review).toBe(true)
-    expect(saved.reviewAt).toMatch(/^\d{4}-\d\d-\d\dT/)
+    await b.setState({ hold: 'requested' })
     const text = await readFile(b.paths.rendition, 'utf8')
-    expect(text).toMatch(/^Editing: no$/m)
-    expect(text).toMatch(/^Review: requested at /m)
-    expect(text).toContain('"One"')
-    expect(states.at(-1).review).toBe(true)
+    expect(text).toMatch(/^Hold: requested at /m)
+    expect(text).not.toContain('"One"')
+    // Answers are made with desk_answer, not by writing the request file by hand.
+    expect(text).toContain('desk_answer')
+    expect(text).toMatch(/Only where desk_answer is not offered, write the same keys as JSON to .*\.request\.json/)
+    expect(text).not.toMatch(/write a request to/)
+    // The rendition no longer carries Editing, Review or Questions lines, nor how to change a board.
+    expect(text).not.toMatch(/^(Editing|Review|Questions):/m)
+    expect(text).not.toMatch(/"relabel"|"removeExchange"|"reviewed"|"answers"/)
+    expect(states.at(-1).hold).toBe('requested')
     b.close()
     // A board reopened keeps its state.
-    const again = openBoard('s4', { dir, onRequest() {}, onExternal() {} })
-    expect((await again.state()).review).toBe(true)
+    const again = openBoard('s4', { dir, onExternal() {} })
+    expect((await again.state()).hold).toBe('requested')
     again.close()
   })
 
-  it('clears a review on a bare "reviewed" request, even before the board is shown', async () => {
-    const states = []
-    const got = []
-    const b = openBoard('s5', { dir, onRequest: (r) => got.push(r), onExternal() {}, onState: (st) => states.push(st) })
-    await b.setState({ review: true })
-    await writeFile(b.paths.request, JSON.stringify({ reviewed: true }))
-    await until(() => states.length > 1)
-    expect(states.at(-1).review).toBe(false)
-    expect(got).toEqual([])
-    await expect(readFile(b.paths.request)).rejects.toThrow()
-    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Review: not requested$/m)
-    b.close()
-  })
-
-  it('applies "reviewed" with changes once the board is ready', async () => {
-    const states = []
-    const got = []
-    const b = openBoard('s6', { dir, onRequest: (r) => got.push(r), onExternal() {}, onState: (st) => states.push(st) })
-    await b.setState({ review: true })
-    const req = { add: [{ id: 'q', kind: 'rectangle', text: 'Q' }], reviewed: true }
-    await writeFile(b.paths.request, JSON.stringify(req))
-    await new Promise((r) => setTimeout(r, 300))
-    expect(states.at(-1).review).toBe(true)
-    b.ready()
-    await until(() => got.length > 0)
-    expect(got[0].request).toEqual(req)
-    expect(states.at(-1).review).toBe(false)
-    b.close()
-  })
-
   it('cleans a state read from disk', () => {
-    expect(cleanState({ editing: 'yes', review: true, reviewAt: 5, x: 1 })).toEqual({ editing: false, review: true, reviewAt: null, discuss: [], hold: 'off', holdAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } })
-    expect(cleanState(null)).toEqual({ editing: false, review: false, reviewAt: null, discuss: [], hold: 'off', holdAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } })
+    expect(cleanState({ editing: 'yes', review: true, reviewAt: 5, x: 1 })).toEqual({ editing: false, review: true, reviewAt: null, discuss: [], hold: 'off', holdAt: null, releasedAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } })
+    expect(cleanState(null)).toEqual({ editing: false, review: false, reviewAt: null, discuss: [], hold: 'off', holdAt: null, releasedAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } })
     const marks = cleanState({ discuss: [{ id: 'd1', panel: 'plan', key: 'plan:0', text: 'One', status: 'open', answer: 'x' }, { id: 'd2', panel: 'elsewhere', key: 'k' }, null] }).discuss
     expect(marks).toEqual([{ id: 'd1', panel: 'plan', key: 'plan:0', text: 'One', note: null, at: null, status: 'open', answer: null, answeredAt: null }])
   })
 
   it('keeps marks to discuss, and the agent answers them by request', async () => {
     const states = []
-    const b = openBoard('s7', { dir, onRequest() {}, onExternal() {}, onState: (st) => states.push(st) })
+    const b = openBoard('s7', { dir, onExternal() {}, onState: (st) => states.push(st) })
     await b.discuss({ op: 'mark', mark: { panel: 'now', key: 'action:t1', text: 'Run the tests', note: 'why did this fail?' } })
     await b.discuss({ op: 'mark', mark: { panel: 'plan', key: 'plan:1', text: 'Two', note: null } })
     // Marking the same row again replaces its open mark.
@@ -213,7 +200,7 @@ describe('the board on disk', () => {
 
   it('holds: the person asks, the agent confirms, the person releases', async () => {
     const states = []
-    const b = openBoard('s8', { dir, onRequest() {}, onExternal() {}, onState: (st) => states.push(st) })
+    const b = openBoard('s8', { dir, onExternal() {}, onState: (st) => states.push(st) })
     // "holding" cannot start a hold.
     await writeFile(b.paths.request, JSON.stringify({ holding: true }))
     await new Promise((r) => setTimeout(r, 300))
@@ -227,12 +214,18 @@ describe('the board on disk', () => {
     await b.setState({ hold: 'off' })
     const st = await b.state()
     expect([st.hold, st.holdAt]).toEqual(['off', null])
-    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Hold: no$/m)
+    // The release is recorded and stated, so that a session learns the hold has ended.
+    expect(st.releasedAt).toMatch(/^\d{4}-.*Z$/)
+    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Hold: no \(released at .*the hold has ended/m)
+    // A new hold clears the release; a hold never held has none.
+    await b.setState({ hold: 'requested' })
+    expect((await b.state()).releasedAt).toBe(null)
+    expect(await readFile(b.paths.rendition, 'utf8')).toMatch(/^Hold: requested/m)
     b.close()
   })
 
   it('keeps images: in the board file, as files the agent can open, and in the rendition', async () => {
-    const b = openBoard('s9', { dir, onRequest() {}, onExternal() {} })
+    const b = openBoard('s9', { dir, onExternal() {} })
     const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
     const img = { id: 'pic', type: 'image', fileId: 'f1', x: 5, y: 6, width: 100, height: 50, version: 1 }
     await b.save({ elements: [img], files: { f1: { id: 'f1', mimeType: 'image/png', dataURL: `data:image/png;base64,${png}` }, stale: { id: 'stale', mimeType: 'image/png', dataURL: 'data:image/png;base64,AA==' } } })
@@ -240,22 +233,7 @@ describe('the board on disk', () => {
     expect(Object.keys(data.files)).toEqual(['f1'])
     const out = join(b.paths.files, 'f1.png')
     expect((await readFile(out)).toString('base64')).toBe(png)
-    expect(await readFile(b.paths.rendition, 'utf8')).toContain(`- [pic] image at (5, 6) 100×50: ${out}`)
-    b.close()
-  })
-
-  it('reads an image the agent names by path, and reports one it cannot use', async () => {
-    const got = []
-    const b = openBoard('s10', { dir, onRequest: (r) => got.push(r), onExternal() {} })
-    b.ready()
-    const pic = join(dir, 'shot.png')
-    await writeFile(pic, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'))
-    await writeFile(b.paths.request, JSON.stringify({ add: [{ id: 'a', kind: 'image', path: pic }, { id: 'b', kind: 'image', path: join(dir, 'notes.txt') }] }))
-    await until(() => got.length > 0)
-    const [a, bad] = got[0].request.add
-    expect(a.mimeType).toBe('image/png')
-    expect(a.dataURL).toMatch(/^data:image\/png;base64,iVBOR/)
-    expect(bad.error).toMatch(/not an image/)
+    expect(await readFile(b.paths.rendition, 'utf8')).toContain("# Board")
     b.close()
   })
 
@@ -277,7 +255,7 @@ describe('the board on disk', () => {
     expect(data.elements.filter((e) => !e.containerId).map((e) => e.id).sort()).toEqual(['a', 'b'])
     const state = JSON.parse(await readFile(join(dir, 'new.state.json'), 'utf8'))
     expect(state.discuss.map((m) => [m.text, m.status])).toEqual([['Settled', 'off']])
-    expect(await readFile(join(dir, 'new.board.md'), 'utf8')).toContain('"Kept"')
+    expect(await readFile(join(dir, 'new.board.md'), 'utf8')).toContain('# Board')
     // Once only; and the old board is unchanged.
     expect(await inheritBoard('new', ['old'], dir)).toBe(null)
     expect(JSON.parse(await readFile(join(dir, 'old.excalidraw'), 'utf8')).inheritedFrom).toBeUndefined()

@@ -1,6 +1,6 @@
 {
   "name": "garnet-scoping",
-  "version": "0.16.0",
+  "version": "0.16.1-dev0",
   "description": "A desk for each Claude Code session: the agent's plan, actions, files, memory and waits, read live from the session transcript, beside a shared whiteboard",
   "homepage": "https://github.com/ParkviewLab/garnet-scoping",
   "author": "Gary Frattarola <garyf@parkviewlab.ai>",
@@ -12,6 +12,7 @@
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "lint": "eslint .",
+    "check:claude-code": "node --no-warnings scripts/check-claude-code.mjs",
     "legal:prepare": "node scripts/prepare-legal.mjs",
     "legal:notices": "generate-license-file --input ./package.json --output ./legal/THIRD-PARTY-NOTICES.txt --overwrite --eol lf --ci",
     "legal:list": "license-checker-rseidelsohn --production --json --out ./legal/oss-licenses.json && node scripts/clean-oss-licenses.mjs",
