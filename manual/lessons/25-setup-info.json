@@ -21,12 +21,12 @@
     {
       "target": [],
       "action": "point",
-      "caption": "Run its first two commands in a terminal. They install the garnet-scoping plugin, which brings the watcher, the board tools and the rules into every session."
+      "caption": "Run its first two commands in a terminal. They install the garnet-scoping plugin, which brings the watcher and the rules into every session."
     },
     {
       "target": [],
       "action": "point",
-      "caption": "From then on, your signals reach every new session, and each has the board tools. The plugin is listed on the Claude app's Plugins page, where you can turn it off and on."
+      "caption": "From then on, your signals reach every new session. The board's tools come from Koinographa's own plugin. The garnet-scoping plugin is listed on the Claude app's Plugins page, where you can turn it off and on."
     }
   ]
 }
