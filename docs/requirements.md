@@ -336,7 +336,7 @@ Now: the app is silent. phonorheos, the lab's speaking app, may be running on th
 
 R22.1. The app finds phonorheos on its own machine, if it is running, and keeps knowing whether it is: at start, when a window comes to the front, when phonorheos starts or quits, and at least every 30 seconds. Settings shows what it found ("phonorheos 0.10.0, ready", or that it is not running).
 
-R22.2. Four speech features (D withdrawn, so three remain), each **off until the person turns it on** in Settings, and each available only while phonorheos is running:
+R22.2. Three speech features (a fourth, D, is withdrawn), each **off until the person turns it on** in Settings, and each available only while phonorheos is running:
 - **A. A session needs you:** when a session becomes Waiting for you (R8.2), the app says so, with the session's title and why it waits, as R8.4 names it (a permission by its tool and one-line description, never the raw command; a question by its text): "Garnet-Scoping Development is waiting: permission to run npm test."
 - **B. A session finishes its turn:** when a session becomes Idle with the person's turn (R8.1): "macOS LAN co-op RTS game has finished; your turn."
 - **C. Read aloud:** a Read aloud item in the menu of a row, and on the Last word, aside answers, the agent's notes and What's This cards, which speaks that text; Stop silences it. Raw output is never read (R5.2).
@@ -360,9 +360,9 @@ R22.6. What the app sends phonorheos is only the sentence to speak, with the app
 - **The panel:** named Subagents, listing subagents only; background sessions stay rows of their own (R9.1).
 - **Effort:** each subagent's effort is shown beside its model (R9.1).
 - **Long text:** a wake-up's prompt and a compaction summary are shown by their opening, expandable to the whole (R10.2, R11.2).
-- **Board tools:** beside the request file, through the same merge (R12.2), offered wherever the extension loads (R12.3).
+- **Board tools:** beside the request file, through the same merge (R12.2), offered wherever the extension loads (R12.3). Withdrawn 2026-12 (R12).
 - **Install:** as the watcher is, by Claude from text the person pastes (P5).
-- **Questions on the board:** asked from the right-click menu, typed into a balloon pointing at the spot clicked, answered on the board, chained by follow-ups, removable by either side (R13); demonstrated in mock-ups on 2026-11-14.
+- **Questions on the board:** asked from the right-click menu, typed into a balloon pointing at the spot clicked, answered on the board, chained by follow-ups, removable by either side (R13); demonstrated in mock-ups on 2026-11-14. Withdrawn 2026-12 (R13).
 - **Notes from the agent:** accepted (R14).
 - **Receipts:** accepted (R15), demonstrated in a mock-up.
 - **Asides:** accepted (R16), demonstrated in a mock-up.
