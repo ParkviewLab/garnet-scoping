@@ -342,7 +342,7 @@ R22.2. Four speech features (D withdrawn, so three remain), each **off until the
 - **C. Read aloud:** a Read aloud item in the menu of a row, and on the Last word, aside answers, the agent's notes and What's This cards, which speaks that text; Stop silences it. Raw output is never read (R5.2).
 - **D. The agent answers on the board (withdrawn 2026-12, with its switch, Try button and sentence in Settings):** when a session answered a Review or a question placed on its board: "Garnet-Scoping Development answered your question on the board."
 
-R22.3. Settings has a Try button for each of A, B and D, which speaks its example.
+R22.3. Settings has a Try button for each of A and B, which speaks its example.
 
 R22.4. The voice is one the person picks in Settings from the list phonorheos gives of its voices, or phonorheos's own default; where phonorheos gives no list (a version before the one that adds it), only the default is offered.
 
@@ -369,7 +369,7 @@ R22.6. What the app sends phonorheos is only the sentence to speak, with the app
 - **Away:** accepted (R17): while away, the agent keeps its questions and moves on with work that does not need the person; on return it takes the person through what is pending, one item at a time.
 - **Manual:** proposed by the owner; lessons with voice-over, found from each panel and by search (R18); designed first, then made last, once the features it teaches exist.
 - **Resizing panels:** splitters between open panels, vertical or horizontal as the panels lie, with a 90 px minimum and a double-click reset (R19); demonstrated in a mock-up on 2026-11-15.
-- **Speech:** garnet-scoping uses phonorheos, found over its local socket, for four features: a session needs you, a session finishes its turn, Read aloud, and the agent answers on the board; each off until turned on; the voice picked from phonorheos's own list (R22); proposed by the owner and demonstrated in a mock-up on 2026-11-21.
+- **Speech:** garnet-scoping uses phonorheos, found over its local socket, for three features: a session needs you, a session finishes its turn, and Read aloud (a fourth, the agent answers on the board, was withdrawn in 2026-12 with the board's tools); each off until turned on; the voice picked from phonorheos's own list (R22); proposed by the owner and demonstrated in a mock-up on 2026-11-21.
 - **What's This:** a mode that asks what any element is, entered from a header button, the Help menu or ⌥⌘? (⇧F1 on Ubuntu), one click per entry with Shift to keep it on, answered by a card with a description and the element's lessons (R21); proposed by the owner and demonstrated in a mock-up on 2026-11-21.
 - **Spawned sessions:** indented beneath the session that started them, foldable by a chevron (R20); demonstrated in a mock-up on 2026-11-21.
 - **The manual window's frame:** teal diagonal stripes round the window, a teal practice strip with Leave the manual, its own title and demo tags (R18.12); chosen 2026-11-21 from six rendered frames, the pattern so that it reads without colour vision.

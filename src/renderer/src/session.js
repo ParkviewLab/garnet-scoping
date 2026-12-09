@@ -1104,8 +1104,8 @@ window.garnet.setup.check().then((r) => {
   open.type = 'button'
   open.addEventListener('click', () => window.garnet.setup.open())
   const what = {
-    missing: "The garnet-scoping plugin is not installed in Claude Code, so your signals and the board tools do not reach sessions.",
-    disabled: 'The garnet-scoping plugin is turned off in Claude Code, so your signals and the board tools do not reach sessions.',
+    missing: "The garnet-scoping plugin is not installed in Claude Code, so your signals do not reach sessions.",
+    disabled: 'The garnet-scoping plugin is turned off in Claude Code, so your signals do not reach sessions.',
     version: `The garnet-scoping plugin in Claude Code is version ${r.installedVersion}; this app is ${r.version}. Update it with the commands in Set-up Info.`,
   }[r.state]
   const left = r.earlier?.join('; ')
