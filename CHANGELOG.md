@@ -4,6 +4,16 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+## [v0.17.1] - 2026-12-08
+
+### Highlights
+
+On Linux, the application icon now appears in the Dock and app switcher instead of GNOME's generic placeholder. The `.deb` package installs the icon at 16 through 512 pixels, sizes the hicolor theme actually lists, and the window's Wayland app_id is set to match the desktop entry so running windows are associated with their icon.
+
+### Bug fixes
+
+- Install the icon in the sizes the Linux icon theme lists, and name the window (#124)
+
 ## [v0.17.0] - 2026-12-08
 
 ### Highlights
