@@ -31,6 +31,9 @@ linux:
     - AppImage
     - deb
   category: Development
+  # The window's app_id is the package's desktopName, so the launcher matches
+  # a running window to this entry (and so to its icon) on Wayland.
+  syncDesktopName: true
   maintainer: Gary Frattarola <garyf@parkviewlab.ai>
   synopsis: A desk for each Claude Code session, beside a shared board
 # electron-builder's default dependencies, with the sound library Electron

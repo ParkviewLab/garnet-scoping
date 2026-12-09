@@ -21,9 +21,10 @@ SPDX-FileCopyrightText = "2026 Gary Frattarola <garyf@parkviewlab.ai>"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # The app icon is a mark: all rights reserved, not relicensed by the
-# repository.
+# repository. build/icons/ holds its Linux sizes (16 to 512 px), downscaled
+# from build/icon.png, since the hicolor icon theme lists no 1024 px size.
 [[annotations]]
-path = ["build/icon.png", "build/icon.svg", "build/icon.icns", "site/assets/icon.svg"]
+path = ["build/icon.png", "build/icon.svg", "build/icon.icns", "build/icons/**", "site/assets/icon.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Gary Frattarola <garyf@parkviewlab.ai>"
 SPDX-License-Identifier = "LicenseRef-AllRightsReserved"
