@@ -83,7 +83,7 @@
     "receipt": [
       "Receipt",
       "Where a signal you sent has got to: Sent, Delivered to the session, and Answered by the agent.",
-      "Lets you see that your Discuss mark, Review or Hold reached the agent, instead of wondering."
+      "Lets you see that your Discuss mark or Hold reached the agent, instead of wondering."
     ],
     "watch-warning": [
       "Watcher notice",

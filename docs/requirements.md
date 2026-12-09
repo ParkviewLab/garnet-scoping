@@ -336,13 +336,13 @@ Now: the app is silent. phonorheos, the lab's speaking app, may be running on th
 
 R22.1. The app finds phonorheos on its own machine, if it is running, and keeps knowing whether it is: at start, when a window comes to the front, when phonorheos starts or quits, and at least every 30 seconds. Settings shows what it found ("phonorheos 0.10.0, ready", or that it is not running).
 
-R22.2. Four speech features (D withdrawn, so three remain), each **off until the person turns it on** in Settings, and each available only while phonorheos is running:
+R22.2. Three speech features (a fourth, D, is withdrawn), each **off until the person turns it on** in Settings, and each available only while phonorheos is running:
 - **A. A session needs you:** when a session becomes Waiting for you (R8.2), the app says so, with the session's title and why it waits, as R8.4 names it (a permission by its tool and one-line description, never the raw command; a question by its text): "Garnet-Scoping Development is waiting: permission to run npm test."
 - **B. A session finishes its turn:** when a session becomes Idle with the person's turn (R8.1): "macOS LAN co-op RTS game has finished; your turn."
 - **C. Read aloud:** a Read aloud item in the menu of a row, and on the Last word, aside answers, the agent's notes and What's This cards, which speaks that text; Stop silences it. Raw output is never read (R5.2).
 - **D. The agent answers on the board (withdrawn 2026-12, with its switch, Try button and sentence in Settings):** when a session answered a Review or a question placed on its board: "Garnet-Scoping Development answered your question on the board."
 
-R22.3. Settings has a Try button for each of A, B and D, which speaks its example.
+R22.3. Settings has a Try button for each of A and B, which speaks its example.
 
 R22.4. The voice is one the person picks in Settings from the list phonorheos gives of its voices, or phonorheos's own default; where phonorheos gives no list (a version before the one that adds it), only the default is offered.
 
@@ -360,16 +360,16 @@ R22.6. What the app sends phonorheos is only the sentence to speak, with the app
 - **The panel:** named Subagents, listing subagents only; background sessions stay rows of their own (R9.1).
 - **Effort:** each subagent's effort is shown beside its model (R9.1).
 - **Long text:** a wake-up's prompt and a compaction summary are shown by their opening, expandable to the whole (R10.2, R11.2).
-- **Board tools:** beside the request file, through the same merge (R12.2), offered wherever the extension loads (R12.3).
+- **Board tools:** beside the request file, through the same merge (R12.2), offered wherever the extension loads (R12.3). Withdrawn 2026-12 (R12).
 - **Install:** as the watcher is, by Claude from text the person pastes (P5).
-- **Questions on the board:** asked from the right-click menu, typed into a balloon pointing at the spot clicked, answered on the board, chained by follow-ups, removable by either side (R13); demonstrated in mock-ups on 2026-11-14.
+- **Questions on the board:** asked from the right-click menu, typed into a balloon pointing at the spot clicked, answered on the board, chained by follow-ups, removable by either side (R13); demonstrated in mock-ups on 2026-11-14. Withdrawn 2026-12 (R13).
 - **Notes from the agent:** accepted (R14).
 - **Receipts:** accepted (R15), demonstrated in a mock-up.
 - **Asides:** accepted (R16), demonstrated in a mock-up.
 - **Away:** accepted (R17): while away, the agent keeps its questions and moves on with work that does not need the person; on return it takes the person through what is pending, one item at a time.
 - **Manual:** proposed by the owner; lessons with voice-over, found from each panel and by search (R18); designed first, then made last, once the features it teaches exist.
 - **Resizing panels:** splitters between open panels, vertical or horizontal as the panels lie, with a 90 px minimum and a double-click reset (R19); demonstrated in a mock-up on 2026-11-15.
-- **Speech:** garnet-scoping uses phonorheos, found over its local socket, for four features: a session needs you, a session finishes its turn, Read aloud, and the agent answers on the board; each off until turned on; the voice picked from phonorheos's own list (R22); proposed by the owner and demonstrated in a mock-up on 2026-11-21.
+- **Speech:** garnet-scoping uses phonorheos, found over its local socket, for three features: a session needs you, a session finishes its turn, and Read aloud (a fourth, the agent answers on the board, was withdrawn in 2026-12 with the board's tools); each off until turned on; the voice picked from phonorheos's own list (R22); proposed by the owner and demonstrated in a mock-up on 2026-11-21.
 - **What's This:** a mode that asks what any element is, entered from a header button, the Help menu or ⌥⌘? (⇧F1 on Ubuntu), one click per entry with Shift to keep it on, answered by a card with a description and the element's lessons (R21); proposed by the owner and demonstrated in a mock-up on 2026-11-21.
 - **Spawned sessions:** indented beneath the session that started them, foldable by a chevron (R20); demonstrated in a mock-up on 2026-11-21.
 - **The manual window's frame:** teal diagonal stripes round the window, a teal practice strip with Leave the manual, its own title and demo tags (R18.12); chosen 2026-11-21 from six rendered frames, the pattern so that it reads without colour vision.
