@@ -61,10 +61,6 @@ code{font-family:var(--font-mono); font-size:.9em; background:var(--raised); pad
 .dl-note{font-size:13px; color:var(--muted); margin:12px 0 0;}
 .dl-note a{color:var(--muted);}
 
-.shotband{padding:20px 0 48px;}
-.shot{border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.5);}
-.shot img{display:block; width:100%; height:auto;}
-.shot-cap{font-size:13px; color:var(--muted); text-align:center; margin:12px 0 0;}
 
 .trio{display:grid; grid-template-columns:repeat(3,1fr); gap:24px; padding:0 0 40px;}
 .pt h3{font-size:18px; margin:0 0 6px; font-weight:650;}
@@ -106,7 +102,7 @@ footer a{color:var(--muted);}
     <div>
       <h1 class="wordmark">garnet-scoping</h1>
       <p class="tagline">Detailed views of and enhanced interactions for your work with Claude Code.</p>
-      <p class="lede">garnet-scoping sits beside each Claude Code session. It shows what the agent is doing, read from the session's own record, and gives you and the agent a board to draw on together. <span class="muted">It only reads: nothing you do in it slows the agent down.</span></p>
+      <p class="lede">garnet-scoping sits beside each Claude Code session. It shows what the agent is doing, read from the session's own record, and lets you signal the agent from the Desk: mark a row to discuss, say you are away, or hold the agent. <span class="muted">It only reads: nothing you do in it slows the agent down.</span></p>
 
       <div class="dl-head">
         <h2>Download</h2>
@@ -130,15 +126,10 @@ footer a{color:var(--muted);}
     <div class="hero-mark"><img src="../assets/icon.svg" alt="The garnet-scoping icon"></div>
   </section>
 
-  <section class="shotband">
-    <div class="shot"><img src="../assets/screenshot.webp" width="1600" height="1051" alt="A garnet-scoping window on a demo session: the Sessions panel at the left, the Desk with the agent's plan, what it is doing now and what it waits on in the middle, and the shared board with a diagram at the right."></div>
-    <p class="shot-cap">One session's window: the sessions, the Desk with the agent's present state, and the shared board.</p>
-  </section>
-
   <section class="trio">
     <div class="pt"><h3><span class="k">See</span> what it is doing.</h3><p>The Desk shows the agent's plan, the step it is on, what it waits on and every turn, from what Claude Code records rather than from the agent's account of it.</p></div>
-    <div class="pt"><h3><span class="k">Show</span> what you mean.</h3><p>A shared board for diagrams, mock-ups and questions placed on the very spot they concern; the agent reads it and answers on it.</p></div>
-    <div class="pt"><h3><span class="k">Steer</span> without losing work.</h3><p>Mark any step to discuss, ask an aside, or hold the agent at the end of its step; nothing in progress is cancelled.</p></div>
+    <div class="pt"><h3><span class="k">Point</span> at what you mean.</h3><p>Mark any row of the Desk to discuss, with a note if you like, and the agent answers on that row; answer a note the agent pinned for you.</p></div>
+    <div class="pt"><h3><span class="k">Steer</span> without losing work.</h3><p>Hold the agent at the end of its step and release it when you are ready, or ask an aside, which a copy of the agent answers; nothing in progress is cancelled.</p></div>
   </section>
 
   <section class="install">

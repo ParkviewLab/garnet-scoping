@@ -20,19 +20,11 @@ const STEP_MIN_MS = 1600
 const PER_CHAR_MS = 55
 const REPLAY_GAP_MS = 700
 
-// How a name is looked for: a data-ui name, or `testid:<id>` for the board
-// editor's own controls, which carry its data-testid.
-const selector = (name) => (name.startsWith('testid:') ? `[data-testid="${CSS.escape(name.slice(7))}"]` : `[data-ui="${CSS.escape(name)}"]`)
+// How a name is looked for: a data-ui name.
+const selector = (name) => `[data-ui="${CSS.escape(name)}"]`
 
-// The element a step names: each name inside the one before it. `scene:<role>`
-// is an item drawn on the board (the last question, answer or image): the
-// board's surface, at that item's place.
+// The element a step names: each name inside the one before it.
 export function find(target, root = document) {
-  if (target[0]?.startsWith('scene:')) {
-    const at = window.garnetBoardLocate?.(target[0].slice(6))
-    const canvas = root.querySelector('[data-ui="board-canvas"]')
-    return at && canvas ? Object.assign(canvas, { manualAt: at }) : null
-  }
   let scope = root
   for (const name of target) {
     const found = scope.querySelector(selector(name))
@@ -42,9 +34,8 @@ export function find(target, root = document) {
   return scope === root ? null : scope
 }
 
-// The point a step acts at: a board item's place, or the element's centre.
-function pointOf(step, node) {
-  if (step.target[0]?.startsWith('scene:') && node.manualAt) return node.manualAt
+// The point a step acts at: the element's centre.
+function pointOf(node) {
   const r = node.getBoundingClientRect()
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
 }
@@ -52,7 +43,6 @@ function pointOf(step, node) {
 // Whether an element is, or is inside, an element with the step's named path;
 // read when the person acts, since the Desk redraws its rows as it updates.
 export function within(node, target) {
-  if (target[0]?.startsWith('scene:')) return Boolean(node?.closest?.('[data-ui="board-canvas"]'))
   let at = node?.closest?.(selector(target.at(-1)))
   if (!at) return false
   for (const name of target.slice(0, -1).reverse()) {
@@ -73,12 +63,12 @@ export function matches(lesson, query) {
 }
 
 function act(step, node) {
-  // The agent's side, written to the demo's board as the agent would.
+  // The agent's side, written to the demo's request file as the agent would.
   if (step.action === 'agent') return step.request && window.garnet.manual.agent(step.request)
   // One of the app's own windows, which a lesson cannot reach from its menu.
   if (step.action === 'window') return window.garnet.manual.window(step.text)
   if (!node) return
-  const at = pointOf(step, node)
+  const at = pointOf(node)
   const opts = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, view: window }
   if (step.action === 'click') node.click()
   // A panel's toggle, pressed only where the panel is off.
@@ -213,9 +203,9 @@ export function startManual({ lesson: wanted, step: from }) {
     play(i)
   }
 
-  function movePointer(node, step) {
+  function movePointer(node) {
     if (!node) return (pointer.hidden = true)
-    const at = pointOf(step, node)
+    const at = pointOf(node)
     pointer.hidden = false
     pointer.style.left = `${at.x - 8}px`
     pointer.style.top = `${at.y - 8}px`
@@ -231,10 +221,10 @@ export function startManual({ lesson: wanted, step: from }) {
     controls()
     const node = step.target.length ? find(step.target) : null
     node?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    // The page itself never scrolls sideways: a menu at the board's edge would
+    // The page itself never scrolls sideways: a menu at the window's edge would
     // otherwise slide the whole window's content.
     document.scrollingElement.scrollLeft = 0
-    movePointer(node, step)
+    movePointer(node)
     say(step.caption)
     // The step's voice; the next step waits for it to end, and for the
     // caption's reading time, whichever is longer.

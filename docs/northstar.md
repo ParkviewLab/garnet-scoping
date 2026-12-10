@@ -4,13 +4,13 @@ This northstar is the canonical statement of garnet-scoping's purpose. It is her
 
 ## What it is
 
-garnet-scoping is a macOS and Ubuntu app that sits beside a Claude Code session and gives the person and the agent a common view of their work. For each session it shows a Desk, read from the session's transcript (the agent's plan, what it is doing now, what it is waiting on, its last word, the files and memory notes it has touched, and the trail of every turn), and a board on which both of them draw. Through the Desk and the board the person signals the agent: Review asks it to read the board, Discuss points it at a row of the Desk, Hold asks it to stop after its current step. The app only reads what Claude Code writes, and it writes only to its own folder.
+garnet-scoping is a macOS and Ubuntu app that sits beside a Claude Code session and gives the person and the agent a common view of their work. For each session it shows a Desk, read from the session's transcript (the agent's plan, what it is doing now, what it is waiting on, its last word, the files and memory notes it has touched, and the trail of every turn). Through the Desk the person signals the agent: Discuss points it at a row of the Desk, Hold asks it to stop after its current step, a note's answer tells it what the person decided, and Away says the person has stepped out. The board on which the two of them draw is Koinographa's, a separate app. The app only reads what Claude Code writes, and it writes only to its own folder.
 
 ## Why it exists
 
 A person working with an agent sees only what the agent says. The agent's plan, the step it is on, the commands it ran, the work it left running and the question it asked an hour ago are all in the transcript, but not where the person can see them, and the agent's own account of its work is a summary that may be incomplete or wrong. In the other direction, the agent sees only the person's messages: a concept that is easiest to show, a doubt about one particular action, or a wish to pause, has to be turned into prose and sent as a message, which reaches the agent only when its current step ends.
 
-People who work together share a room, a whiteboard and the means to interrupt one another. garnet-scoping exists to give a person and an agent as much of that as can be built from the outside: each able to perceive the other's state, a shared surface on which to communicate concepts exactly, and the means to steer the work without losing any of it.
+People who work together share a room, a whiteboard and the means to interrupt one another. garnet-scoping exists to give a person and an agent as much of that as can be built from the outside: each able to perceive the other's state, and the means to steer the work without losing any of it; the shared surface on which to communicate concepts exactly is Koinographa's, beside it.
 
 ## Intents
 
@@ -18,7 +18,7 @@ garnet-scoping serves three complementary intents: facets of one purpose, presen
 
 1. **Shared perception, both ways.** The person perceives the agent's state as it is, and the agent perceives what the person is doing and asking for, without either having to narrate it to the other.
 
-2. **Accurate, easy communication, both ways.** The person and the agent communicate concepts exactly, on a shared surface both can change, so that what one means is what the other understands; and doing so takes little effort from either, so that it happens whenever it would help rather than only when it is worth the trouble.
+2. **Accurate, easy communication, both ways.** The person and the agent communicate concepts exactly, so that what one means is what the other understands; and doing so takes little effort from either, so that it happens whenever it would help rather than only when it is worth the trouble.
 
 3. **Steering without loss.** The person can direct the agent's attention, ask questions about its work, and stop it at a step boundary at any moment, and nothing in progress is cancelled or lost.
 
@@ -26,13 +26,11 @@ garnet-scoping serves three complementary intents: facets of one purpose, presen
 
 From the agent to the person, perception is the Desk: the present state at a glance, and the trail beneath it, both derived from what Claude Code records (the transcript, and the state Claude Code keeps for each running session) and current within a second or two. It shows what the agent did, which may differ from what the agent says it did, and it shows what the agent is waiting on, so that a long silence has a visible cause.
 
-From the person to the agent, perception is the person's signals, each kept in a file the agent can read and each delivered without a message: Editing tells the agent that the board is still being changed; Review, Discuss and Hold ask for its attention. They reach the agent through a watcher in every session, or, where Claude Code allows it, through a channel that pushes them into the session the moment they appear.
+From the person to the agent, perception is the person's signals, each kept in a file the agent can read and each delivered without a message: Discuss and Hold ask for its attention; a note's answer and Away tell it what it needs to know. They reach the agent through a watcher in every session, or, where Claude Code allows it, through a channel that pushes them into the session the moment they appear.
 
 ### 2. Accurate, easy communication, both ways
 
-The board is a whiteboard of shapes with text, lines and arrows, shared by the person and the agent. The person draws; the agent reads the board as a plain-text rendition and changes it with a short request, never by writing the drawing's own format. A structure drawn is understood faster and more exactly than one described, and an answer placed beside the question it answers keeps the two together.
-
-Communication must also be easy, in both directions. For the person, a signal is one gesture: a press of Review, a double-click on a row, an optional note of a line, a shape dropped on the board. For the agent, it is a short text file to read and a short request to write, never the board's own format, and signals arrive without the agent having to look for them. Friction on either side means the communication does not happen, and a concept left uncommunicated costs more than one communicated roughly.
+Communication must be easy, in both directions. For the person, a signal is one gesture: a double-click on a row, an optional note of a line, a press of Hold. For the agent, it is a short text file to read and a short answer to send, and signals arrive without the agent having to look for them. Friction on either side means the communication does not happen, and a concept left uncommunicated costs more than one communicated roughly.
 
 The easiest signal is the one given where and when the information is being taken in: a question about an action, asked on that action while reading it, needs no switch of place or attention and no description of what it refers to. Discuss is a first instance of this, a mark on the row being read; better ways of signalling intent at the point of reading are worth looking for, and each new view the app adds should offer one.
 
@@ -40,7 +38,7 @@ Communication is also precise about its subject. Discuss points at one row of th
 
 ### 3. Steering without loss
 
-A person who has to wait for the agent's turn to end, or who interrupts it and loses the work in progress, steers too late or at too high a price. garnet-scoping lets the person steer at any moment and cancels nothing: Discuss and Review are answered when the agent's current step ends, and Hold stops the agent at a step boundary, after which the person releases it and the work resumes where it stopped. Work the agent started in the background keeps running throughout.
+A person who has to wait for the agent's turn to end, or who interrupts it and loses the work in progress, steers too late or at too high a price. garnet-scoping lets the person steer at any moment and cancels nothing: Discuss marks are answered when the agent's current step ends, and Hold stops the agent at a step boundary, after which the person releases it and the work resumes where it stopped. Work the agent started in the background keeps running throughout.
 
 The app cannot interrupt the agent in the middle of a step; only Claude Code could, and garnet-scoping uses whatever Claude Code provides, such as channels, as it becomes available.
 
@@ -86,7 +84,6 @@ When making a decision, these are the questions to keep answering:
 
 - **Not a client for Claude Code.** It does not send prompts, run sessions or replace the conversation; the conversation stays where the work is done.
 - **Not a monitoring or reporting tool.** It serves the person working with the session now, not an audience looking back at many sessions.
-- **Not a general whiteboard.** The board serves the session beside it: shapes, text and connections, readable by the agent, and nothing that the agent cannot read.
 - **Not a way to control the agent from outside.** Every signal is a request the agent answers in the session; the app stops nothing and changes nothing in Claude Code; the hooks it relies on are installed by Claude, at the person's request.
 
 ---

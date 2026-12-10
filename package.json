@@ -1,7 +1,7 @@
 {
   "name": "garnet-scoping",
   "version": "0.17.2-dev0",
-  "description": "A desk for each Claude Code session: the agent's plan, actions, files, memory and waits, read live from the session transcript, beside a shared whiteboard",
+  "description": "A desk for each Claude Code session: the agent's plan, actions, files, memory and waits, read live from the session transcript",
   "desktopName": "garnet-scoping.desktop",
   "homepage": "https://github.com/ParkviewLab/garnet-scoping",
   "author": "Gary Frattarola <garyf@parkviewlab.ai>",
@@ -34,11 +34,8 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
-    "@excalidraw/excalidraw": "^0.18.1",
     "dompurify": "^3.4.17",
     "marked": "^18.1.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
     "yaml": "^2.9.1"
   }
 }

@@ -173,51 +173,19 @@ input[type='search'] {
   color: var(--muted);
   border-bottom: 1px solid var(--line);
 }
-/* The stage holds the Desk's panels and the board. With both shown, the
-   board takes half, on the side set in Settings. */
+/* The stage holds the Desk's panels. */
 .stage {
   flex: 1;
   min-height: 0;
   display: flex;
 }
-.stage.board-left,
-.stage.board-right {
-  flex-direction: row;
-}
-.stage.board-top,
-.stage.board-bottom {
-  flex-direction: column;
-}
-.stage.split > .desk,
-.stage.split > .board {
-  flex: 0 0 50%;
-  min-width: 0;
-  min-height: 0;
-}
-/* The splitter sits between the Desk and the board on every side. */
-.stage.board-left > .board,
-.stage.board-top > .board {
-  order: 0;
-}
-.stage > .splitter {
-  order: 1;
-}
-.stage.board-left > .desk,
-.stage.board-top > .desk,
-.stage.board-right > .board,
-.stage.board-bottom > .board {
-  order: 2;
-}
 /* Splitters (R19): a 1px line in a 7px grip, thickened while hovered or
-   dragged; the one between the Desk and the board is drawn stronger. */
+   dragged. */
 .splitter {
   flex: 0 0 7px;
   position: relative;
   cursor: col-resize;
   touch-action: none;
-}
-.splitter.across {
-  cursor: row-resize;
 }
 .splitter::after {
   content: '';
@@ -228,38 +196,17 @@ input[type='search'] {
   width: 1px;
   background: var(--line);
 }
-.splitter.across::after {
-  left: 0;
-  right: 0;
-  top: 3px;
-  bottom: auto;
-  width: auto;
-  height: 1px;
-}
-.splitter.major::after {
-  background: var(--muted);
-}
 .splitter:hover::after,
 .splitter.dragging::after {
   background: var(--accent-soft);
   left: 2px;
   width: 3px;
 }
-.splitter.across:hover::after,
-.splitter.across.dragging::after {
-  left: 0;
-  width: auto;
-  top: 2px;
-  height: 3px;
-}
 body.resizing {
   user-select: none;
 }
 body.resizing.cols {
   cursor: col-resize;
-}
-body.resizing.rows {
-  cursor: row-resize;
 }
 .desk {
   flex: 1;
@@ -695,96 +642,6 @@ body.resizing.rows {
   color: var(--accent-soft);
 }
 
-/* the board */
-.board {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  position: relative;
-}
-.board[hidden] {
-  display: none;
-}
-
-.tabs button.pending::after {
-  content: ' ●';
-  color: var(--accent);
-}
-.board {
-  display: flex;
-  flex-direction: column;
-}
-.board-signals {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: none;
-  padding-right: 10px;
-  border-right: 1px solid var(--line);
-}
-.board-editing {
-  white-space: nowrap;
-  cursor: pointer;
-}
-.board-editing input {
-  accent-color: var(--accent);
-  vertical-align: -2px;
-}
-.board-head button {
-  flex: none;
-  white-space: nowrap;
-}
-.board-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 14px;
-  border-bottom: 1px solid var(--line);
-  font-size: 12px;
-}
-.board-koinographa {
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  flex: 0 1 auto;
-}
-.board-paths {
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-.board-status {
-  color: var(--ok);
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.board-status.error {
-  color: var(--error);
-}
-/* The board has one look, straight lines and Helvetica, so the editor's
-   sloppiness and font controls and its library of drawings are not shown. */
-.board-canvas fieldset:has(input[name='sloppiness']),
-.board-canvas fieldset:has(.FontPicker__container),
-.board-canvas .excalidraw .default-sidebar-trigger {
-  display: none;
-}
-/* The board shows its own colours: midnight-blue ground, pale-yellow ink. The
-   editor's dark theme would invert them, so its inverting filter is off. */
-.board-canvas .excalidraw.theme--dark {
-  --theme-filter: none;
-}
-.board-canvas {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-}
-
 /* ---- the Settings window ---- */
 .settings-page {
   padding: 16px 20px;
@@ -792,14 +649,6 @@ body.resizing.rows {
 .settings-page p {
   margin: 0 0 12px;
 }
-.sides {
-  display: flex;
-  gap: 18px;
-}
-.sides label {
-  cursor: pointer;
-}
-
 /* ---- discussing a row (R2.7) ---- */
 /* The Discuss badge, on a marked row, in the list and on the header button. */
 .discuss-badge {
@@ -1110,33 +959,6 @@ body.resizing.rows {
   font-size: 12px;
 }
 
-/* ---- questions on the board (R13) ---- */
-.board-canvas {
-  position: relative;
-}
-.board-menu {
-  position: absolute;
-  z-index: 20;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  min-width: 170px;
-}
-.board-menu[hidden] {
-  display: none;
-}
-.board-menu button {
-  text-align: left;
-  border: none;
-  background: none;
-  padding: 6px 10px;
-}
-.board-menu button:hover {
-  background: var(--panel);
-}
 /* ---- notes from the agent (R14) and receipts (R15) ---- */
 .note-badge {
   margin-top: 4px;
@@ -1544,7 +1366,6 @@ body.whats-this .whats-this-btn {
   font-size: 11px;
   padding: 1px 8px;
 }
-.settings-page h2 + p.speech-status,
-.settings-page .sides + h2 {
+.settings-page h2 + p.speech-status {
   margin-top: 22px;
 }

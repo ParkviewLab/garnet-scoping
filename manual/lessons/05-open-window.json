@@ -5,7 +5,7 @@
   "panels": [
     "pane-sessions"
   ],
-  "done": "That is it: each session has a window of its own, with its own Desk and board.",
+  "done": "That is it: each session has a window of its own, with its own Desk.",
   "steps": [
     {
       "target": [

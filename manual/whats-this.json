@@ -135,11 +135,6 @@
       "Shows or hides the Subagents panel, the helpers this session's agent started for separate pieces of work.",
       "Use it to see what each subagent is doing and what it reported."
     ],
-    "tog-board": [
-      "Board toggle",
-      "Shows or hides this session's earlier board. Boards are now Koinographa's; this one is kept as it was, and agents no longer read or change it.",
-      "Use it to look at, or keep drawing on, a board you made before; make new boards in Koinographa."
-    ],
     "pane-sessions": [
       "Sessions",
       "Every Claude Code session on this machine with its live state: working, idle, waiting for you, or not running. A session started by another is indented beneath it.",
@@ -300,51 +295,6 @@
       "The boundary between two panels; drag it to move space from one to the other, and double-click it to give both their usual sizes.",
       "Lets you give more room to the panel you are reading."
     ],
-    "splitter-board": [
-      "Board divider",
-      "The boundary between the board and the other panels; drag it to resize them, and double-click it to give the board half the window again.",
-      "Lets you balance the board against the Desk for the work at hand."
-    ],
-    "board": [
-      "Board",
-      "This session's earlier board, kept as it was. Boards are now Koinographa's: agents no longer read or change this one, and nothing on it is sent to them.",
-      "Use it to look at, or keep drawing on, a board you made before; make new boards in Koinographa."
-    ],
-    "board-canvas": [
-      "Board",
-      "This session's earlier board, kept as it was. Boards are now Koinographa's: agents no longer read or change this one, and nothing on it is sent to them.",
-      "Use it to look at, or keep drawing on, a board you made before; make new boards in Koinographa."
-    ],
-    "board-koinographa": [
-      "Koinographa notice",
-      "A line saying that boards are now Koinographa's, and that this earlier board stays here as it was.",
-      "Use Koinographa for a board the agent can read and change."
-    ],
-    "board-fit": [
-      "Fit",
-      "Zooms the board to show everything on it.",
-      "Use it to get the whole drawing back in view."
-    ],
-    "board-side-left": [
-      "Board on the left",
-      "Places the board on the left of the window.",
-      "Choose the side that suits your screen and how you read."
-    ],
-    "board-side-right": [
-      "Board on the right",
-      "Places the board on the right of the window.",
-      "Choose the side that suits your screen and how you read."
-    ],
-    "board-side-top": [
-      "Board at the top",
-      "Places the board above the other panels.",
-      "Suits a tall or narrow window."
-    ],
-    "board-side-bottom": [
-      "Board at the bottom",
-      "Places the board below the other panels.",
-      "Suits a tall or narrow window."
-    ],
     "manual-search": [
       "Search lessons",
       "Finds the manual's lessons by any word in their titles or captions.",
@@ -411,11 +361,6 @@
       "Menu item",
       "An action from this row's menu.",
       "Use the row's menu to discuss the row or ask an aside about it."
-    ],
-    "board-menu-": [
-      "Board menu item",
-      "An action from the board's menu.",
-      "Use the board's menu to remove a settled exchange from an earlier board."
     ]
   }
 }
