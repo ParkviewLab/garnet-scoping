@@ -4,6 +4,20 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+## [v1.0.1] - 2026-12-10
+
+### Highlights
+
+Session windows now re-check the installed Claude Code plugin each time they come to the front, rather than only when they open, so a stale-version notice clears once the plugin is updated instead of lingering until the window is closed and reopened. The download page also regains a screenshot, showing a session window with the Desk, Trail and Memory.
+
+### Bug fixes
+
+- Check the plugin again whenever a session window comes to the front (#129)
+
+### Docs
+
+- A new screenshot on the download page, without the board (#128)
+
 ## [v1.0.0] - 2026-12-10
 
 ### Highlights
