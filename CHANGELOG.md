@@ -4,6 +4,16 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+## [v1.0.0] - 2026-12-10
+
+### Highlights
+
+The Board panel is gone, along with its toggle, splitter, Excalidraw editor, on-board questions and its side in Settings; boards now belong to Koinographa, which opens existing boards with every shape and image. Every Desk signal is unchanged — Discuss, Hold and its release, notes and their answers, Away, asides and receipts — and a stored board side, panel state or size is simply ignored. Manual lesson 27 has been removed and lessons 05, 06 and 25 no longer mention the board, with their changed captions voiced again.
+
+### Breaking changes
+
+- Remove the Board panel, now that boards are Koinographa's (#126)
+
 ## [v0.17.1] - 2026-12-08
 
 ### Highlights
