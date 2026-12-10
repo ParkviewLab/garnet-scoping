@@ -3,8 +3,8 @@
 //
 // garnet-scoping's channel (research preview in Claude Code): an MCP server
 // that Claude Code starts beside a terminal session, over stdio. It follows
-// the session's state file and pushes the person's signals (Review, Discuss,
-// Hold) into the session the moment they appear, so the agent needs no
+// the session's state file and pushes the person's signals (Discuss, Hold,
+// notes and Away) into the session the moment they appear, so the agent needs no
 // watcher. It uses Node's standard library only and opens no network
 // connection. Run it with Node, or with the app's own binary and
 // ELECTRON_RUN_AS_NODE=1.

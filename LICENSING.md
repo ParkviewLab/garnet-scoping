@@ -22,7 +22,7 @@ The name garnet-scoping and its icon are used as trademarks of this project (unr
 
 ## Third-party components in the app
 
-The packaged app bundles its npm dependencies (listed, with their licences, in the app's Open Source Licenses window and in `legal/` at build time), among them Excalidraw (MIT) and React (MIT). The board carries Excalidraw's fonts, copied from its package at build time: Excalifont, Virgil, Assistant, Cascadia Code, Liberation, Lilita One, Nunito and Xiaolai under the SIL Open Font License 1.1, and Comic Shanns under the MIT licence.
+The packaged app bundles its npm dependencies (listed, with their licences, in the app's Open Source Licenses window and in `legal/` at build time).
 
 ## REUSE compliance
 

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Gary Frattarola <garyf@parkviewlab.ai>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A session's window: the Desk (R2 to R4, R6) and, beside it, the board (R7).
+// A session's window: the Desk (R2 to R4, R6) and its panels.
 // The Desk is redrawn whenever the main process says the session changed,
 // keeping which turns are open and where each column is scrolled.
 
@@ -786,14 +786,13 @@ function renderMemory() {
 }
 
 // ---- the panels ----
-// The panels the person turns on and off: Sessions, Desk, Trail, Memory, Discuss and Board.
-// Which are on is remembered across windows; at least one stays on. The
-// board takes half the window, on the side set in Settings, or all of it
-// when it is the only panel on.
-const PANELS = ['sessions', 'desk', 'trail', 'memory', 'discuss', 'subagents', 'board']
+// The panels the person turns on and off: Sessions, Desk, Trail, Memory, Discuss and Subagents.
+// Which are on is remembered across windows; at least one stays on. A stored
+// setting for the board panel, which the app no longer has, is ignored and
+// not written again.
+const PANELS = ['sessions', 'desk', 'trail', 'memory', 'discuss', 'subagents']
 const PANELS_KEY = 'garnet.panels'
-const DEFAULT_PANELS = { sessions: false, desk: true, trail: false, memory: false, discuss: false, subagents: false, board: true }
-const SIDE = ['sessions', 'desk', 'trail', 'memory', 'discuss', 'subagents'] // the panels that share the Desk's half
+const DEFAULT_PANELS = { sessions: false, desk: true, trail: false, memory: false, discuss: false, subagents: false }
 
 function loadPanels() {
   try {
@@ -808,59 +807,33 @@ function loadPanels() {
 let panels = loadPanels()
 // The window the app opens at start shows the Sessions panel (R8.6).
 if (new URLSearchParams(location.search).get('sessions') === '1') panels = { ...panels, sessions: true }
-let boardSide = 'right'
-
-// The board is loaded when it is first shown; Excalidraw finds its bundled
-// fonts beside this page (no request leaves the app).
-let boardMounted = false
-let boardModule = null
-async function mountBoardOnce() {
-  if (boardMounted) return
-  boardMounted = true
-  $('tog-board').classList.remove('pending')
-  window.EXCALIDRAW_ASSET_PATH = new URL('./', location.href).href
-  boardModule = await import('./board.js')
-  await boardModule.mountBoard($('board'))
-}
 
 function layout() {
-  const others = SIDE.filter((p) => panels[p])
-  for (const p of SIDE) $(`pane-${p}`).hidden = !panels[p]
-  $('desk').hidden = !others.length
-  $('board').hidden = !panels.board
-  const stage = $('stage')
-  stage.className = `stage board-${boardSide}${panels.board && others.length ? ' split' : ''}`
   for (const p of PANELS) {
+    $(`pane-${p}`).hidden = !panels[p]
     $(`tog-${p}`).classList.toggle('active', panels[p])
     $(`tog-${p}`).setAttribute('aria-pressed', String(panels[p]))
   }
-  if (panels.board) mountBoardOnce()
   placeSplitters()
-  // The editor measures its container; it is told when that changes.
-  requestAnimationFrame(() => boardModule?.refreshBoard())
 }
 
 // ---- the splitters (R19) ----
 // A splitter sits between each pair of neighbouring panels; a drag moves
 // space between those two only, never below MIN_PX, and a double-click
 // gives them their default sizes back. Sizes are flex weights for the
-// Desk's panels and the board's share of the stage, remembered as the
-// panels are.
+// Desk's panels, remembered as the panels are. A stored size for the board,
+// which the app no longer has, is ignored and not written again.
 const SIZES_KEY = 'garnet.sizes'
 const MIN_PX = 90
-const GRIP_PX = 7
 const DEFAULT_WEIGHTS = { sessions: 2.4, desk: 3, trail: 5, memory: 2.2, discuss: 2.2, subagents: 3 }
-const DEFAULT_BOARD = 0.5
 function loadSizes() {
-  const out = { weights: { ...DEFAULT_WEIGHTS }, board: DEFAULT_BOARD }
+  const out = { weights: { ...DEFAULT_WEIGHTS } }
   try {
     const saved = JSON.parse(localStorage.getItem(SIZES_KEY))
-    for (const p of SIDE) {
+    for (const p of PANELS) {
       const w = saved?.weights?.[p]
       if (typeof w === 'number' && Number.isFinite(w) && w > 0) out.weights[p] = w
     }
-    const b = saved?.board
-    if (typeof b === 'number' && b > 0 && b < 1) out.board = b
   } catch {}
   return out
 }
@@ -871,49 +844,44 @@ function saveSizes() {
   } catch {}
 }
 function applySizes() {
-  for (const p of SIDE) $(`pane-${p}`).style.flex = `${sizes.weights[p]} 1 0`
-  const split = !$('desk').hidden && !$('board').hidden
-  $('board').style.flex = split ? `0 0 calc(${(sizes.board * 100).toFixed(3)}% - ${GRIP_PX / 2}px)` : ''
-  $('desk').style.flex = split ? '1 1 0' : ''
+  for (const p of PANELS) $(`pane-${p}`).style.flex = `${sizes.weights[p]} 1 0`
 }
 
-function splitter(across, major) {
+function splitter() {
   const el = document.createElement('div')
-  el.className = `splitter${across ? ' across' : ''}${major ? ' major' : ''}`
-  el.dataset.ui = major ? 'splitter-board' : 'splitter' // data-ui: splitter, splitter-board
+  el.className = 'splitter'
+  el.dataset.ui = 'splitter'
   el.setAttribute('role', 'separator')
-  el.setAttribute('aria-orientation', across ? 'horizontal' : 'vertical')
+  el.setAttribute('aria-orientation', 'vertical')
   return el
 }
 
 // Lets the splitter `el` move the boundary between a and b (a first), along
-// y when `across`, else along x; `move` is given a's new size in pixels,
+// x; `move` is given a's new size in pixels,
 // clamped so that neither falls below MIN_PX, and the two sizes' sum.
-function dragWith(el, across, a, b, move) {
+function dragWith(el, a, b, move) {
   el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return
     e.preventDefault()
     el.setPointerCapture(e.pointerId)
     el.classList.add('dragging')
-    document.body.classList.add('resizing', across ? 'rows' : 'cols')
-    const size = (n) => (across ? n.getBoundingClientRect().height : n.getBoundingClientRect().width)
+    document.body.classList.add('resizing', 'cols')
+    const size = (n) => n.getBoundingClientRect().width
     const sa = size(a)
     const sb = size(b)
-    const start = across ? e.clientY : e.clientX
+    const start = e.clientX
     const onMove = (ev) => {
       if (sa + sb < 2 * MIN_PX) return
-      const d = (across ? ev.clientY : ev.clientX) - start
+      const d = ev.clientX - start
       move(Math.max(MIN_PX, Math.min(sa + sb - MIN_PX, sa + d)), sa + sb)
-      boardModule?.refreshBoard()
     }
     const onUp = () => {
       el.classList.remove('dragging')
-      document.body.classList.remove('resizing', 'rows', 'cols')
+      document.body.classList.remove('resizing', 'cols')
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
       el.removeEventListener('pointercancel', onUp)
       saveSizes()
-      requestAnimationFrame(() => boardModule?.refreshBoard())
     }
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
@@ -924,16 +892,16 @@ function dragWith(el, across, a, b, move) {
 function placeSplitters() {
   for (const old of document.querySelectorAll('.splitter')) old.remove()
   // Between the Desk's open panels, in the order they stand.
-  const open = SIDE.map((p) => $(`pane-${p}`)).filter((n) => !n.hidden)
+  const open = PANELS.map((p) => $(`pane-${p}`)).filter((n) => !n.hidden)
   open.sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
   for (let i = 0; i + 1 < open.length; i++) {
     const a = open[i]
     const b = open[i + 1]
     const pa = a.id.slice('pane-'.length)
     const pb = b.id.slice('pane-'.length)
-    const el = splitter(false, false)
+    const el = splitter()
     a.after(el)
-    dragWith(el, false, a, b, (na, total) => {
+    dragWith(el, a, b, (na, total) => {
       const sum = sizes.weights[pa] + sizes.weights[pb]
       sizes.weights[pa] = (sum * na) / total
       sizes.weights[pb] = sum - sizes.weights[pa]
@@ -944,26 +912,6 @@ function placeSplitters() {
       sizes.weights[pb] = DEFAULT_WEIGHTS[pb]
       applySizes()
       saveSizes()
-    })
-  }
-  // Between the Desk and the board, on the board's side.
-  const desk = $('desk')
-  const board = $('board')
-  if (!desk.hidden && !board.hidden) {
-    const across = boardSide === 'top' || boardSide === 'bottom'
-    const boardFirst = boardSide === 'left' || boardSide === 'top'
-    const el = splitter(across, true)
-    desk.after(el)
-    const [a, b] = boardFirst ? [board, desk] : [desk, board]
-    dragWith(el, across, a, b, (na, total) => {
-      sizes.board = ((boardFirst ? na : total - na) + GRIP_PX / 2) / (total + GRIP_PX)
-      applySizes()
-    })
-    el.addEventListener('dblclick', () => {
-      sizes.board = DEFAULT_BOARD
-      applySizes()
-      saveSizes()
-      requestAnimationFrame(() => boardModule?.refreshBoard())
     })
   }
   applySizes()
@@ -1023,7 +971,7 @@ function discussItem(m, after) {
 }
 
 // ---- the agent's notes (R14) ----
-const NOTE_WHERE = { plan: 'Plan', foryou: 'For you', board: 'Board', lastword: 'Last word' }
+const NOTE_WHERE = { plan: 'Plan', foryou: 'For you', lastword: 'Last word' }
 function answerNote(n, status, reply = null) {
   const next = notes.map((x) => (x.id === n.id ? { ...x, status, reply, answeredAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z') } : x))
   window.garnet.board.setState({ notes: next }).then(setMarks)
@@ -1199,7 +1147,7 @@ function jumpTo(m) {
       trailShown = Math.max(trailShown, view.turns.length - i)
     }
   }
-  if (SIDE.some((p) => want[p] !== panels[p])) setPanels(want)
+  if (PANELS.some((p) => want[p] !== panels[p])) setPanels(want)
   if (container === 'trail') renderTrail()
   requestAnimationFrame(() => {
     const node = [...$(container).querySelectorAll('[data-key]')].find((n) => n.dataset.key === key)
@@ -1218,15 +1166,11 @@ function speechChanged() {
   renderDiscuss()
 }
 window.garnet.settings.get().then((s) => {
-  boardSide = s.boardSide
   readAloud = s.speech?.readAloud === true
-  layout()
   speechChanged()
 })
 window.garnet.settings.onChanged((s) => {
-  boardSide = s.boardSide
   readAloud = s.speech?.readAloud === true
-  layout()
   speechChanged()
 })
 window.garnet.speech.status().then((st) => {

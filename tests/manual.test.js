@@ -52,23 +52,21 @@ describe('the player', () => {
     const l = { title: 'Pause the agent with Hold', steps: [{ caption: 'Press it again to release it' }] }
     expect(matches(l, 'pause hold')).toBe(true)
     expect(matches(l, 'release')).toBe(true)
-    expect(matches(l, 'pause board')).toBe(false)
+    expect(matches(l, 'pause settings')).toBe(false)
   })
 })
 
 // Every data-ui name a lesson uses, against the names the interface sets: in
 // the HTML, in code (ui(…, 'name') and dataset.ui = 'name'), and the menus'
-// names made from their labels (menu-<label>, board-menu-<label>).
+// names made from their labels (menu-<label>).
 describe('every element a lesson names', () => {
-  const sources = ['session.html', 'settings.html', 'src/session.js', 'src/board.js', 'src/sessions-panel.js', 'src/manual.js'].map((f) => readFileSync(join(ROOT, 'src', 'renderer', f), 'utf8')).join('\n')
+  const sources = ['session.html', 'settings.html', 'src/session.js', 'src/sessions-panel.js', 'src/manual.js'].map((f) => readFileSync(join(ROOT, 'src', 'renderer', f), 'utf8')).join('\n')
   const named = new Set([...sources.matchAll(/data-ui="([^"]+)"|dataset\.ui = '([^']+)'|ui\([^;]*?, '([a-z0-9-]+)'\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))
   // Names set by an expression are listed in a comment: "data-ui: a, b".
   for (const m of sources.matchAll(/data-ui: ([a-z0-9, -]+)/g)) for (const n of m[1].split(',')) named.add(n.trim())
   const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const labels = new Set([...sources.matchAll(/\['([^']+)', \(\)/g)].map((m) => slug(m[1])))
-  // testid: names are the board editor's own controls, and scene: names items
-  // drawn on the board; neither is set by this app's code.
-  const exists = (name) => name.startsWith('testid:') || name.startsWith('scene:') || named.has(name) || (name.startsWith('menu-') && labels.has(name.slice(5))) || (name.startsWith('board-menu-') && labels.has(name.slice(11)))
+  const exists = (name) => named.has(name) || (name.startsWith('menu-') && labels.has(name.slice(5)))
   for (const f of readdirSync(join(MANUAL, 'lessons'))) {
     const l = cleanLesson(JSON.parse(readFileSync(join(MANUAL, 'lessons', f), 'utf8')))
     it(`exists for lesson ${f}`, () => {

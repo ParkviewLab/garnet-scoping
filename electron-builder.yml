@@ -35,7 +35,7 @@ linux:
   # a running window to this entry (and so to its icon) on Wayland.
   syncDesktopName: true
   maintainer: Gary Frattarola <garyf@parkviewlab.ai>
-  synopsis: A desk for each Claude Code session, beside a shared board
+  synopsis: A desk for each Claude Code session
 # electron-builder's default dependencies, with the sound library Electron
 # loads at start (libasound2t64 on Ubuntu 24.04, libasound2 before it).
 deb:

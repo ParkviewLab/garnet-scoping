@@ -12,7 +12,7 @@ describe('describe', () => {
   it('gives a name its own entry, else its prefix entry', () => {
     expect(describeName('hold', texts).title).toBe('Hold')
     expect(describeName('lessons-pane-desk', texts).title).toBe('Lessons')
-    expect(describeName('board-menu-add-question', texts).title).toBe('Board menu item')
+    expect(describeName('menu-copy', texts).title).toBe('Menu item')
     expect(describeName('no-such-name', texts)).toBeNull()
   })
 })
@@ -34,7 +34,7 @@ describe('lessonsFor', () => {
 // R21.5: every name the interface sets has a description, so that no card is
 // blank. The names are found as the manual's check finds them (R18.11).
 describe('every named element', () => {
-  const sources = ['session.html', 'settings.html', 'src/session.js', 'src/board.js', 'src/sessions-panel.js', 'src/manual.js'].map((f) => readFileSync(join(ROOT, 'src', 'renderer', f), 'utf8')).join('\n')
+  const sources = ['session.html', 'settings.html', 'src/session.js', 'src/sessions-panel.js', 'src/manual.js'].map((f) => readFileSync(join(ROOT, 'src', 'renderer', f), 'utf8')).join('\n')
   const named = new Set([...sources.matchAll(/data-ui="([^"]+)"|dataset\.ui = '([^']+)'|ui\([^;]*?, '([a-z0-9-]+)'\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))
   for (const m of sources.matchAll(/data-ui: ([a-z0-9, -]+)/g)) for (const n of m[1].split(',')) named.add(n.trim())
   it('has a description', () => {

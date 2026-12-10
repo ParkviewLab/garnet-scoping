@@ -1,46 +1,38 @@
 // SPDX-FileCopyrightText: 2026 Gary Frattarola <garyf@parkviewlab.ai>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// A session's board on disk (R7): the Excalidraw file, the plain-text
-// rendition the agent reads, the request file the agent writes, and the
-// board's state (whether the person is editing, and whether they have asked
-// for a review). The window edits the board; this module saves it atomically,
-// keeps the rendition current, and passes on requests and outside changes.
+// A session's Desk state on disk (R7): the plain-text rendition the agent
+// reads, the request file the agent writes, and the state of the person's
+// signals (Discuss, Hold, notes, asides, Away). The window reports the
+// signals; this module saves them atomically, keeps the rendition current,
+// and passes on requests. The names of the files and channels date from the
+// board that the app once had: boards are Koinographa's now.
 
-import { mkdir, readFile, writeFile, rename, unlink, access, cp } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, rename, unlink } from 'node:fs/promises'
 import { watch } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
-import { createHash } from 'node:crypto'
 
 const POLL_MS = 2000
 
 // GARNET_SCOPING_BOARDS points the app at another folder, so that a test run
-// never touches the person's boards.
+// never touches the person's files.
 export const BOARDS = process.env.GARNET_SCOPING_BOARDS || join(homedir(), '.garnet-scoping', 'boards')
 
 export const boardPaths = (id, dir = BOARDS) => ({
   dir,
-  board: join(dir, `${id}.excalidraw`),
   rendition: join(dir, `${id}.board.md`),
   request: join(dir, `${id}.request.json`),
   state: join(dir, `${id}.state.json`),
   // What became of the agent's last request (R12.1): written by the app.
   outcome: join(dir, `${id}.outcome.json`),
-  files: join(dir, `${id}.files`),
 })
 
-// Images on the board (R7.8): kept in the board file, as the editor needs,
-// and also written out one file each, so that the agent can open them.
-const EXTENSIONS = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' }
-const safeId = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, '_')
-export const imageFile = (filesDir, fileId, mimeType) => join(filesDir, `${safeId(fileId)}.${EXTENSIONS[mimeType] ?? 'bin'}`)
-
-// The person's signals to the agent: editing and a review asked for (R7.6),
-// the rows of the Desk they want to discuss (R2.7), and a hold (R2.8): the
+// The person's signals to the agent: the rows of the Desk they want to
+// discuss (R2.7), and a hold (R2.8): the
 // person asks the agent to stop after its current step ("requested"), the
 // agent confirms it has stopped ("holding"), and the person releases it.
-export const NO_STATE = { editing: false, review: false, reviewAt: null, discuss: [], hold: 'off', holdAt: null, releasedAt: null, questions: [], notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } }
+export const NO_STATE = { discuss: [], hold: 'off', holdAt: null, releasedAt: null, notes: [], asides: [], away: { on: false, until: null, at: null, backAt: null } }
 // The keys of a request that changed or answered a board, no longer carried out.
 const BOARD_KEYS = ['add', 'relabel', 'remove', 'removeExchange', 'answers', 'reviewed']
 const HOLDS = new Set(['off', 'requested', 'holding'])
@@ -64,31 +56,10 @@ function cleanMark(m) {
     answeredAt: answered ? str(m.answeredAt, 40) : null,
   }
 }
-// A question the person asked on the board (R13): its text, the exchange it
-// belongs to, what its arm points at, the picture of that area, and the
-// agent's answer once given.
-function cleanQuestion(q) {
-  if (!q || typeof q.id !== 'string' || typeof q.exchange !== 'string') return null
-  // draft: asked but not yet sent (the person sends with Review); open: sent;
-  // answered: the agent has answered it.
-  const status = ['draft', 'open', 'answered'].includes(q.status) ? q.status : 'open'
-  return {
-    id: q.id.slice(0, 40),
-    exchange: q.exchange.slice(0, 40),
-    text: str(q.text) ?? '',
-    about: str(q.about, 400),
-    picture: str(q.picture, 1000),
-    follows: str(q.follows, 40),
-    at: str(q.at, 40),
-    status,
-    answer: status === 'answered' ? str(q.answer) : null,
-    answeredAt: status === 'answered' ? str(q.answeredAt, 40) : null,
-  }
-}
 // A note the agent pinned to an item (R14): what it is pinned to, its one
 // line, and the person's answer (confirmed, corrected with a line, or
 // dismissed).
-const NOTE_PANELS = new Set(['plan', 'foryou', 'board', 'lastword'])
+const NOTE_PANELS = new Set(['plan', 'foryou', 'lastword'])
 function cleanNote(n) {
   if (!n || typeof n.id !== 'string' || !NOTE_PANELS.has(n.on?.panel)) return null
   const status = ['open', 'confirmed', 'corrected', 'dismissed'].includes(n.status) ? n.status : 'open'
@@ -103,8 +74,7 @@ function cleanNote(n) {
   }
 }
 // The agent's way of naming an item: "plan:<step>", "file:<path>" or
-// "last-message". A shape of the board is no longer one: boards are
-// Koinographa's.
+// "last-message".
 export function noteTarget(on) {
   const s = String(on ?? '')
   if (s.startsWith('plan:')) return { panel: 'plan', key: s }
@@ -133,25 +103,18 @@ function cleanAway(a) {
   return { on: a?.on === true, until: str(a?.until, 40), at: str(a?.at, 40), backAt: str(a?.backAt, 40) }
 }
 export function cleanState(raw) {
-  const review = raw?.review === true
   return {
-    editing: raw?.editing === true,
-    review,
-    reviewAt: review && typeof raw.reviewAt === 'string' ? raw.reviewAt : null,
     discuss: (Array.isArray(raw?.discuss) ? raw.discuss : []).map(cleanMark).filter(Boolean).slice(-100),
     hold: HOLDS.has(raw?.hold) ? raw.hold : 'off',
     holdAt: HOLDS.has(raw?.hold) && raw.hold !== 'off' ? str(raw.holdAt, 40) : null,
     // When the last hold was released; kept while the hold stays off, so that the watcher can tell the session.
     releasedAt: HOLDS.has(raw?.hold) && raw.hold !== 'off' ? null : str(raw?.releasedAt, 40),
-    questions: (Array.isArray(raw?.questions) ? raw.questions : []).map(cleanQuestion).filter(Boolean).slice(-200),
     notes: (Array.isArray(raw?.notes) ? raw.notes : []).map(cleanNote).filter(Boolean).slice(-100),
     asides: (Array.isArray(raw?.asides) ? raw.asides : []).map(cleanAside).filter(Boolean).slice(-100),
     away: cleanAway(raw?.away),
   }
 }
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z')
-
-const hash = (s) => createHash('sha1').update(s).digest('hex')
 
 async function writeAtomic(path, text) {
   const tmp = `${path}.${process.pid}.tmp`
@@ -160,11 +123,9 @@ async function writeAtomic(path, text) {
 }
 
 // The agent's view of a session (R7.3): the Desk's signals and what the
-// agent should answer, preceded by how to answer. The board's own shapes,
-// connections, text, images and questions are no longer listed: boards are
-// Koinographa's, and an agent does not read or change a garnet-scoping board.
-// The first argument is kept for the callers; it is not read.
-export function rendition(_elements, { title = null, requestPath = '', statePath = '', state = NO_STATE } = {}) {
+// agent should answer, preceded by how to answer. The heading "Board" is the
+// name the file has always had.
+export function rendition({ title = null, requestPath = '', statePath = '', state = NO_STATE } = {}) {
   const lines = [`# Board${title ? `: ${title}` : ''}`, '']
   lines.push(
     `Hold: ${
@@ -191,8 +152,6 @@ export function rendition(_elements, { title = null, requestPath = '', statePath
     'When a hold is requested, finish the step you are in, start no other, call desk_answer with holding: true, and wait until the Hold line reads "no". When it does (a release notice says so), the hold has ended: take up work again.',
     'To pin a one-line note to an item instead of stopping to ask (an assumption you made, or something you want looked at), call desk_answer with notes: [ { "on": "plan:<step text>" | "file:<path>" | "last-message", "text": "Assumed: …" } ]; carry on without waiting for the answer.',
     `Only where desk_answer is not offered, write the same keys as JSON to ${requestPath || '<id>.request.json'}; the app applies it and deletes the file.`,
-    '',
-    'The board itself is not described here: boards are Koinographa\'s.',
   )
   lines.push('', '## Asides (questions a copy of you answered, without interrupting you)')
   for (const a of state.asides ?? []) lines.push(`- [${a.id}] about "${a.text.replace(/\n/g, ' ').slice(0, 120)}": "${a.question}"${a.answer ? ` (answered: "${a.answer.replace(/\n/g, ' ').slice(0, 300)}")` : ''}`)
@@ -203,66 +162,9 @@ export function rendition(_elements, { title = null, requestPath = '', statePath
   return lines.join('\n') + '\n'
 }
 
-// Merges elements from outside into the window's, element by element, the
-// higher version winning (R7.5).
-export function mergeElements(current, incoming) {
-  const out = new Map(current.map((e) => [e.id, e]))
-  for (const e of incoming) {
-    const have = out.get(e.id)
-    if (!have || (e.version ?? 0) > (have.version ?? 0)) out.set(e.id, e)
-  }
-  return [...out.values()]
-}
-
-// A session that continues an earlier one (resumed or forked under a new
-// id) takes over that session's board once, by copy: its drawing and images,
-// and the Discuss marks already settled (turned off or answered). Signals
-// still open stay with the session they were given to. The first earlier
-// session, most recent first, that has a drawing is the one used. Returns
-// its id, or null when nothing was inherited (or it had been already).
-export async function inheritBoard(id, ancestors, dir = BOARDS) {
+// One session's Desk state: keep it, and watch for requests, asides and receipts.
+export function openBoard(id, { title = null, dir = BOARDS, onState, onDelivery }) {
   const p = boardPaths(id, dir)
-  const readJson = async (f) => {
-    try {
-      return JSON.parse(await readFile(f, 'utf8'))
-    } catch {
-      return null
-    }
-  }
-  const own = await readJson(p.board)
-  if (own?.inheritedFrom !== undefined) return null
-  const live = (els) => (Array.isArray(els) ? els.filter((e) => !e.isDeleted) : [])
-  for (const anc of ancestors ?? []) {
-    const ap = boardPaths(anc, dir)
-    const theirs = await readJson(ap.board)
-    if (!live(theirs?.elements).length) continue
-    const elements = mergeElements(own?.elements ?? [], theirs.elements)
-    const files = { ...(theirs.files ?? {}), ...(own?.files ?? {}) }
-    const data = { ...(theirs ?? {}), ...(own ?? {}), elements, files, inheritedFrom: anc, source: 'garnet-scoping', style: 'plain' }
-    await mkdir(dir, { recursive: true })
-    await writeAtomic(p.board, JSON.stringify(data, null, 2))
-    await cp(ap.files, p.files, { recursive: true, force: false, errorOnExist: false }).catch(() => {})
-    const ownState = cleanState(await readJson(p.state))
-    const settled = cleanState(await readJson(ap.state)).discuss.filter((m) => m.status !== 'open' && !ownState.discuss.some((o) => o.id === m.id))
-    const state = { ...ownState, discuss: [...settled, ...ownState.discuss] }
-    if (settled.length) await writeAtomic(p.state, JSON.stringify(state, null, 2))
-    // The rendition at once, so that the agent can read the board it now has.
-    const types = new Map(Object.values(files).map((f) => [f.id, f.mimeType]))
-    const imagePath = (fid) => (types.has(fid) ? imageFile(p.files, fid, types.get(fid)) : null)
-    await writeAtomic(p.rendition, rendition(elements, { requestPath: p.request, statePath: p.state, state, imagePath }))
-    return anc
-  }
-  return null
-}
-
-// One session's board: load, save, and watch for requests and outside edits.
-export function openBoard(id, { title = null, dir = BOARDS, onExternal, onState, onDelivery }) {
-  const p = boardPaths(id, dir)
-  let lastWritten = null
-  // The elements the rendition was last written from, and the board's state.
-  let lastElements = null
-  // The earlier session this board was continued from, kept across saves.
-  let inheritedFrom = null
   let state = { ...NO_STATE }
   const stateLoaded = readFile(p.state, 'utf8').then(
     (t) => {
@@ -273,36 +175,13 @@ export function openBoard(id, { title = null, dir = BOARDS, onExternal, onState,
     () => {},
   )
   let closed = false
-  // Requests wait on disk until the window's board is ready to apply them.
-  let ready = false
-
-  async function load() {
-    await mkdir(dir, { recursive: true })
-    try {
-      const text = await readFile(p.board, 'utf8')
-      lastWritten = hash(text)
-      const data = JSON.parse(text)
-      if (Array.isArray(data.elements)) lastElements = data.elements
-      inheritedFrom = data.inheritedFrom ?? null
-      fileTypes = new Map(Object.values(data.files ?? {}).map((f) => [f.id, f.mimeType]))
-      return data
-    } catch {
-      return null
-    }
-  }
-
-  // The files of the images on the board, by file id.
-  let fileTypes = new Map()
-  const imagePath = (fileId) => (fileTypes.has(fileId) ? imageFile(p.files, fileId, fileTypes.get(fileId)) : null)
 
   async function writeRendition() {
-    if (!lastElements) await load()
-    await writeAtomic(p.rendition, rendition(lastElements ?? [], { title, requestPath: p.request, statePath: p.state, state, imagePath }))
+    await writeAtomic(p.rendition, rendition({ title, requestPath: p.request, statePath: p.state, state }))
   }
 
   // The window reports the person's signals; the state is kept on disk and in
-  // the rendition. A standing review or question of an older board is kept as
-  // it was, and signalled to no one.
+  // the rendition.
   async function setState(next) {
     await stateLoaded
     const before = state
@@ -316,29 +195,6 @@ export function openBoard(id, { title = null, dir = BOARDS, onExternal, onState,
     await writeRendition()
     onState?.(state)
     return state
-  }
-
-  async function save(scene) {
-    await mkdir(dir, { recursive: true })
-    // Only the files of images still on the board are kept.
-    const used = new Set(scene.elements.filter((e) => e.type === 'image' && !e.isDeleted && e.fileId).map((e) => e.fileId))
-    const files = Object.fromEntries(Object.entries(scene.files ?? {}).filter(([fid, f]) => used.has(fid) && typeof f?.dataURL === 'string'))
-    const text = JSON.stringify({ type: 'excalidraw', version: 2, source: 'garnet-scoping', style: 'plain', ...(inheritedFrom ? { inheritedFrom } : {}), elements: scene.elements, appState: { viewBackgroundColor: scene.background ?? '#0b1226' }, files }, null, 2)
-    lastWritten = hash(text)
-    lastElements = scene.elements
-    await writeAtomic(p.board, text)
-    fileTypes = new Map(Object.values(files).map((f) => [f.id, f.mimeType]))
-    for (const f of Object.values(files)) {
-      const out = imageFile(p.files, f.id, f.mimeType)
-      const exists = await access(out).then(() => true, () => false)
-      if (exists) continue
-      const m = /^data:[^;]+;base64,(.*)$/s.exec(f.dataURL)
-      if (!m) continue
-      await mkdir(p.files, { recursive: true })
-      await writeAtomic(out, Buffer.from(m[1], 'base64'))
-    }
-    await stateLoaded
-    await writeAtomic(p.rendition, rendition(scene.elements, { title, requestPath: p.request, statePath: p.state, state, imagePath }))
   }
 
   // The person marks a row to discuss, withdraws a mark, or dismisses an
@@ -468,20 +324,6 @@ export function openBoard(id, { title = null, dir = BOARDS, onExternal, onState,
     })
   }
 
-  async function checkBoard() {
-    let text
-    try {
-      text = await readFile(p.board, 'utf8')
-    } catch {
-      return
-    }
-    if (hash(text) === lastWritten) return
-    try {
-      const data = JSON.parse(text)
-      if (Array.isArray(data.elements)) onExternal(data.elements)
-    } catch {}
-  }
-
   let timer = null
   let watcher = null
   mkdir(dir, { recursive: true }).then(() => {
@@ -494,7 +336,6 @@ export function openBoard(id, { title = null, dir = BOARDS, onExternal, onState,
           checkDelivery()
           checkAsides()
           checkRequest()
-          if (ready) checkBoard()
         }, 150)
       })
     } catch {}
@@ -513,16 +354,9 @@ export function openBoard(id, { title = null, dir = BOARDS, onExternal, onState,
     // Receipts (R15): whether a watcher is running for the session, and the
     // signals it has delivered, as the watcher itself records them.
     delivery: () => readDelivery(),
-    load,
-    save,
     setState,
     discuss,
     state: async () => (await stateLoaded, state),
-    // The window's board is mounted: apply any waiting request.
-    ready() {
-      ready = true
-      checkRequest()
-    },
     close() {
       closed = true
       clearInterval(poll)

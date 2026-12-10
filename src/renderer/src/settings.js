@@ -3,13 +3,8 @@
 //
 // The Settings window: a change applies at once to every session window.
 
-const radios = [...document.querySelectorAll('input[name="side"]')]
 let settings = await window.garnet.settings.get()
 const save = (next) => window.garnet.settings.set(next).then((s) => (settings = s))
-for (const r of radios) {
-  r.checked = r.value === settings.boardSide
-  r.addEventListener('change', () => r.checked && save({ ...settings, boardSide: r.value }))
-}
 
 // Speech (R22): each feature off until turned on, and usable only while
 // phonorheos runs; the voices are those phonorheos lists.

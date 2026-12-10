@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The About window and the Open Source Licenses window, which lists the
-// bundled packages and the board's fonts from the generated legal/ bundle
+// bundled packages from the generated legal/ bundle
 // (see the handbook's electron-tooling.md). Neither reaches the network: the
 // app makes no update check (R5.4), and a link opens in the system's browser.
 
@@ -65,7 +65,7 @@ export function openAboutWindow() {
   <img src="data:image/png;base64,${pngData(icon)}" alt="">
   <h1>garnet-scoping</h1>
   <div class="ver">Version ${esc(app.getVersion())}</div>
-  <p>A desk for each Claude Code session, read from its transcript, beside a board shared by the person and the agent.</p>
+  <p>A desk for each Claude Code session, read from its transcript.</p>
   <p class="muted">The app makes no network connection, so it does not check for newer versions; they are listed on the releases page.</p>
   <div class="copy">© 2026 Gary Frattarola · AGPL-3.0-or-later</div>
   <div class="links"><a href="${SOURCE_URL}" target="_blank">Source code on GitHub</a><a href="${RELEASES_URL}" target="_blank">Releases</a></div>
@@ -98,15 +98,10 @@ function legalDir() {
 
 const HIGHLIGHTS = [
   { pkg: 'electron', label: 'Electron', role: 'Desktop runtime (Chromium and Node.js)', note: 'MIT · bundles Chromium and Node.js', repo: 'https://github.com/electron/electron' },
-  { pkg: '@excalidraw/excalidraw', label: 'Excalidraw', role: 'The board' },
-  { pkg: 'react', label: 'React', role: 'Runs the board' },
   { pkg: 'marked', label: 'Marked', role: 'Markdown in memory notes' },
   { pkg: 'dompurify', label: 'DOMPurify', role: 'Sanitising rendered HTML' },
   { pkg: 'yaml', label: 'yaml', role: 'Memory notes’ frontmatter' },
 ]
-
-const FONTS =
-  'Excalidraw’s fonts, bundled with the board: Excalifont, Virgil, Assistant, Cascadia Code, Liberation, Lilita One, Nunito and Xiaolai under the SIL Open Font License 1.1; Comic Shanns under the MIT licence. Their notices are in Excalidraw’s package, listed below.'
 
 let licWin = null
 export function openLicensesWindow() {
@@ -129,7 +124,6 @@ export function openLicensesWindow() {
       .join('')
     body =
       `<div class="st">Key components</div><div class="cards">${cards}</div>` +
-      `<div class="st">Fonts</div><div class="cards"><div class="card"><div class="hr">${esc(FONTS)}</div></div></div>` +
       `<div class="st">All bundled packages (${list.length})</div>` +
       `<table><thead><tr><th>Package</th><th>Version</th><th>Licence</th></tr></thead><tbody>${rows}</tbody></table>` +
       `<p class="foot">Chromium and Node.js notices: <a href="${href('LICENSES.chromium.html')}" target="_blank">LICENSES.chromium.html</a> · full texts: <a href="${href('THIRD-PARTY-NOTICES.txt')}" target="_blank">THIRD-PARTY-NOTICES.txt</a> · this app: <a href="${href('LICENSE.txt')}" target="_blank">AGPL-3.0-or-later</a></p>`
