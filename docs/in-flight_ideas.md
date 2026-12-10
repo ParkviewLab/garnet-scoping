@@ -52,11 +52,11 @@ The person runs Claude Code sessions on more than one machine (a Mac and an Ubun
 The design was worked out with the owner on 2026-11-21 and written up as a proposal in the Library (Proposals, "Sessions on other machines for garnet-scoping"), where the reasons, the alternatives set aside and the open questions are recorded. In brief, as ruled:
 
 - **Peers at one version.** garnet-scoping runs on every development machine that runs Claude Code (all have a desktop); each serves its own sessions and shows the others', and all instances must be at the same version, a machine at another version being shown as refused.
-- **Full use, the same UI.** A remote session works as a local one does (Desk, Trail, every signal); the Sessions panel gains machine names as its top level, Waiting first stays one list across all machines, the Dock count covers them all, and each session still opens in its own window.
+- **Full use, the same UI.** A remote session works as a local one does (Desk, Trail, board, every signal); the Sessions panel gains machine names as its top level, Waiting first stays one list across all machines, the Dock count covers them all, and each session still opens in its own window.
 - **Found by Bonjour, trusted by pairing.** A typed address is the fallback; a found machine is trusted only after the person confirms, once, that both screens show the same six-digit code.
 - **Mutual TLS with pinned certificates.** Each machine's private key is kept with Electron's `safeStorage` (the Keychain, or GNOME Keyring), and LAN sharing is refused without a secure store.
 - **Off by default, private addresses only.** With sharing off, R5.4 is unchanged; with it on, the app reaches only Bonjour and paired peers at private addresses.
-- **Features tied to a machine.** Speech follows each machine's own settings; a remote file is previewed, or opened as a copy, but not shown in the Finder; raw output is fetched for the one action picked, never saved; the serving machine's state file is the single authority.
+- **Features tied to a machine.** Speech follows each machine's own settings; a remote file is previewed, or opened as a copy, but not shown in the Finder; raw output is fetched for the one action picked, never saved; the serving machine's board file is the single authority.
 
 Set aside: SSH instead of a listener; view only first; one window per machine; a certificate authority (Infisical) for now; answering a session's question from the app, and Claude Code's Remote Control, which goes through Anthropic.
 
