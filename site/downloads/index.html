@@ -61,6 +61,10 @@ code{font-family:var(--font-mono); font-size:.9em; background:var(--raised); pad
 .dl-note{font-size:13px; color:var(--muted); margin:12px 0 0;}
 .dl-note a{color:var(--muted);}
 
+.shotband{padding:20px 0 48px;}
+.shot{border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.5);}
+.shot img{display:block; width:100%; height:auto;}
+.shot-cap{font-size:13px; color:var(--muted); text-align:center; margin:12px 0 0;}
 
 .trio{display:grid; grid-template-columns:repeat(3,1fr); gap:24px; padding:0 0 40px;}
 .pt h3{font-size:18px; margin:0 0 6px; font-weight:650;}
@@ -124,6 +128,11 @@ footer a{color:var(--muted);}
       <p class="dl-note">Free and open source under AGPL-3.0-or-later. Needs Claude Code. See <a href="https://github.com/ParkviewLab/garnet-scoping/releases">all releases</a>.</p>
     </div>
     <div class="hero-mark"><img src="../assets/icon.svg" alt="The garnet-scoping icon"></div>
+  </section>
+
+  <section class="shotband">
+    <div class="shot"><img src="../assets/screenshot.webp" width="1600" height="1015" alt="A garnet-scoping window on a demo session: the Desk with the agent's plan, what it is doing now and what it waits on; the Trail of its turns; and the project's memory notes."></div>
+    <p class="shot-cap">One session's window: the Desk with the agent's present state, the Trail and Memory.</p>
   </section>
 
   <section class="trio">
