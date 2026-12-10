@@ -1044,10 +1044,16 @@ function showDelivery(d) {
   renderDiscuss()
 }
 // The garnet-scoping plugin in Claude Code is missing, off, of another
-// version, or has the earlier installation beside it (P5).
-window.garnet.setup.check().then((r) => {
-  if (!r || r.ok) return
+// version, or has the earlier installation beside it (P5). Checked when the
+// window opens and again whenever it comes to the front, so that the notice
+// clears once the plugin is updated.
+const checkPlugin = () => window.garnet.setup.check().then((r) => {
   const box = $('setup-stale')
+  if (!r || r.ok) {
+    box.hidden = true
+    box.replaceChildren()
+    return
+  }
   const open = ui(el('button', null, 'Open Set-up Info'), 'open-setup')
   open.type = 'button'
   open.addEventListener('click', () => window.garnet.setup.open())
@@ -1064,6 +1070,8 @@ window.garnet.setup.check().then((r) => {
   box.replaceChildren(el('span', null, `${text} `), open)
   box.hidden = false
 })
+checkPlugin()
+window.addEventListener('focus', () => checkPlugin().catch(() => {}))
 window.garnet.board.onDelivery(showDelivery)
 window.garnet.board.delivery().then((d) => d && showDelivery(d))
 
