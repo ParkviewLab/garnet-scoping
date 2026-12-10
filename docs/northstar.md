@@ -18,7 +18,7 @@ garnet-scoping serves three complementary intents: facets of one purpose, presen
 
 1. **Shared perception, both ways.** The person perceives the agent's state as it is, and the agent perceives what the person is doing and asking for, without either having to narrate it to the other.
 
-2. **Accurate, easy communication, both ways.** The person and the agent communicate concepts exactly, so that what one means is what the other understands; and doing so takes little effort from either, so that it happens whenever it would help rather than only when it is worth the trouble.
+2. **Accurate, easy communication, both ways.** The person and the agent communicate concepts exactly, on a shared surface both can change, so that what one means is what the other understands; and doing so takes little effort from either, so that it happens whenever it would help rather than only when it is worth the trouble.
 
 3. **Steering without loss.** The person can direct the agent's attention, ask questions about its work, and stop it at a step boundary at any moment, and nothing in progress is cancelled or lost.
 
@@ -30,7 +30,7 @@ From the person to the agent, perception is the person's signals, each kept in a
 
 ### 2. Accurate, easy communication, both ways
 
-Communication must be easy, in both directions. For the person, a signal is one gesture: a double-click on a row, an optional note of a line, a press of Hold. For the agent, it is a short text file to read and a short answer to send, and signals arrive without the agent having to look for them. Friction on either side means the communication does not happen, and a concept left uncommunicated costs more than one communicated roughly.
+Communication must also be easy, in both directions. For the person, a signal is one gesture: a double-click on a row, an optional note of a line, a press of Hold. For the agent, it is a short text file to read and a short answer to send, and signals arrive without the agent having to look for them. Friction on either side means the communication does not happen, and a concept left uncommunicated costs more than one communicated roughly.
 
 The easiest signal is the one given where and when the information is being taken in: a question about an action, asked on that action while reading it, needs no switch of place or attention and no description of what it refers to. Discuss is a first instance of this, a mark on the row being read; better ways of signalling intent at the point of reading are worth looking for, and each new view the app adds should offer one.
 
@@ -38,7 +38,7 @@ Communication is also precise about its subject. Discuss points at one row of th
 
 ### 3. Steering without loss
 
-A person who has to wait for the agent's turn to end, or who interrupts it and loses the work in progress, steers too late or at too high a price. garnet-scoping lets the person steer at any moment and cancels nothing: Discuss is answered when the agent's current step ends, and Hold stops the agent at a step boundary, after which the person releases it and the work resumes where it stopped. Work the agent started in the background keeps running throughout.
+A person who has to wait for the agent's turn to end, or who interrupts it and loses the work in progress, steers too late or at too high a price. garnet-scoping lets the person steer at any moment and cancels nothing: Discuss and Review are answered when the agent's current step ends, and Hold stops the agent at a step boundary, after which the person releases it and the work resumes where it stopped. Work the agent started in the background keeps running throughout.
 
 The app cannot interrupt the agent in the middle of a step; only Claude Code could, and garnet-scoping uses whatever Claude Code provides, such as channels, as it becomes available.
 
