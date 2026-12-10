@@ -24,8 +24,8 @@ These were ruled before this document was written.
 - D5. The repository is public, in the ParkviewLab organisation, and the code is licensed under AGPL-3.0-or-later. It began under the garycoding account and moved to ParkviewLab on 2026-11-21: by then it was a released tool of the lab, used in every Claude Code session, rather than an exploration. The old address redirects, and garycoding/garnet-scoping must not be recreated.
 - D6. The app is named garnet-scoping; "Desk" names a part of its window (since D9, one of the window's panels), not the app.
 - D7. Changes to the details are expected to follow from use: the first version is the starting point, not a fixed design.
-- D8. Each session has one window, holding its Desk and its board (R7); the board is a shared whiteboard of shapes with text, lines and arrows.
-- D9. The window's panels, Desk (the present state), Trail, Memory, Discuss (R2.7) and Board, are each turned on and off. When the board is shown beside other panels it takes half the window until the person moves the divider (R19), on the side (left, right, top or bottom) set in Settings; the other panels share the remaining half.
+- D8. Each session has one window, holding its Desk and its panels (D9). Until 2026-12-10 it held a board as well (R7, withdrawn): a shared whiteboard of shapes with text, lines and arrows.
+- D9. The window's panels, Sessions, Desk (the present state), Trail, Memory, Discuss (R2.7) and Subagents, are each turned on and off, and share the window between them (R19). Until 2026-12-10 the board was a panel of its own, taking half the window on the side set in Settings; the board panel and its setting are withdrawn.
 
 ## Settled under the go-ahead
 
@@ -66,9 +66,9 @@ R2.5. **Touched this turn:** the files read and written, and the memory notes re
 
 R2.6. **Session facts:** the model and effort, the working folder and branch, linked pull requests, and how much of the context budget is left, where the transcript records them.
 
-R2.7. **Discuss:** the person can mark any row of Plan, Now, Trail, Memory or For you to discuss with the agent: the right-click menu marks it without a note or with one; a double-click marks it too. A marked row shows a badge reading "Discuss" at its right-hand end, before its time where it has one, so that rows still start alike (on a For-you file, on the tile's top-left corner): filled while it is a request to discuss, outlined once turned off or answered. A click on the badge turns the request off, and the badge stays so that a further click requests it again. Marks are kept in the session's state file beside its board and counted at the head of the board's rendition. They are listed, open ones first, in a Discuss panel (a fifth panel toggle) and in the drop-down of a Discuss button in the header, which shows the number of open requests. Choosing an entry shows its item where it is: its panel is turned on, a Trail turn opened, an action no longer in Now found in the Trail, and the item scrolled into view with a yellow highlight that fades over two seconds. The agent answers in the conversation and records a one-line answer with its request (`"discussed"`), which the Desk shows under the row.
+R2.7. **Discuss:** the person can mark any row of Plan, Now, Trail, Memory or For you to discuss with the agent: the right-click menu marks it without a note or with one; a double-click marks it too. A marked row shows a badge reading "Discuss" at its right-hand end, before its time where it has one, so that rows still start alike (on a For-you file, on the tile's top-left corner): filled while it is a request to discuss, outlined once turned off or answered. A click on the badge turns the request off, and the badge stays so that a further click requests it again. Marks are kept in the session's state file and counted at the head of its rendition. They are listed, open ones first, in a Discuss panel (a fifth panel toggle) and in the drop-down of a Discuss button in the header, which shows the number of open requests. Choosing an entry shows its item where it is: its panel is turned on, a Trail turn opened, an action no longer in Now found in the Trail, and the item scrolled into view with a yellow highlight that fades over two seconds. The agent answers in the conversation and records a one-line answer with its request (`"discussed"`), which the Desk shows under the row.
 
-R2.8. **Hold:** a button on the window's header lets the person ask the agent to stop after its current step. The request shows as "Hold requested"; the agent finishes the step it is in, starts no other, and confirms with `"holding": true` in a request, after which the button shows "Holding"; the person releases the hold with the same button, and the release reaches the session as a signal (R7.7): a notice that the hold has ended, delivered on the next wake at the latest, and stated in the rendition's Hold line with the time. Nothing the agent is running is cancelled. The hold is kept in the session's state file and stated at the head of the board's rendition; only the agent can confirm a hold, and only the person can request or release one.
+R2.8. **Hold:** a button on the window's header lets the person ask the agent to stop after its current step. The request shows as "Hold requested"; the agent finishes the step it is in, starts no other, and confirms with `"holding": true` in a request, after which the button shows "Holding"; the person releases the hold with the same button, and the release reaches the session as a signal (R7.7): a notice that the hold has ended, delivered on the next wake at the latest, and stated in the rendition's Hold line with the time. Nothing the agent is running is cancelled. The hold is kept in the session's state file and stated at the head of its rendition; only the agent can confirm a hold, and only the person can request or release one.
 
 R2.9. **For you:** the files the agent has sent the person in this session (the desktop app's file cards), newest first, each with its caption and time and a thumbnail for an image. A click previews the file in an overlay over the Desk (an image large, a PDF in Chromium's viewer, Markdown rendered, text and code as text, anything else by name and size), with buttons to open it in its default app, show it in the Finder, or discuss it. The right-click menu offers Discuss, Discuss with a note, Open in its default app and Show in the Finder, and a double-click marks it to discuss, as on every row (R2.7). A file no longer on disk is shown as gone; a file overwritten since it was sent shows its present content.
 
@@ -108,9 +108,15 @@ R6.2. The app records the Claude Code versions it was checked against, reads the
 
 R6.3. What the Desk shows can be traced to the records it was derived from, so that when a part goes blank after an update, the missing kind of record can be found.
 
-### R7. The board
+### R7. Signals reaching the agent
 
-Boards are now Koinographa's (2026-12): its plugin gives agents `board_read`, `board_change` and `board_answer`, on its own board files. garnet-scoping keeps the board panel for the person's existing boards, with a line pointing to Koinographa, and offers an agent no board, board tool or board signal. R7.1 to R7.3, R7.5, R7.8 and R7.9 describe what remains for the person's own use of an existing board; R7.4 and R7.6 are withdrawn as stated beneath each, and R12 and R13 are withdrawn.
+The names of the Desk's files (`~/.garnet-scoping/boards/`, `<id>.state.json`, `<id>.board.md`, `<id>.request.json`) date from the board, and are kept.
+
+R7.7. The person's signals (Discuss, Hold, notes, Away) reach the agent without a message from the person. Two routes are provided. A **watcher**, a shell script that Claude Code itself runs in every session as an `asyncRewake` hook, at the end of each turn and when a session is resumed, exits when a new signal appears and so wakes the session at once, with a description of the new signal; the rules for answering are given to every session by the garnet-scoping plugin (P5). One watcher runs per session; it never depends on the agent remembering to start it, and, being a hook rather than a background command, it does not make the desktop app report the session as working. It never runs at a new session's start: Claude Code waits for a SessionStart hook to finish before the session answers, whether or not it is `asyncRewake`, so a watcher there holds the session until a signal arrives; a new session is therefore watched from the end of its first turn, and the watcher script itself exits at once if it is started there. A **channel**, an MCP server shipped in the app and run by Claude Code over stdio with the app's own binary, pushes each signal into the session the moment it appears; Claude Code loads channels only in terminal sessions started with it, as a research preview, so the watcher remains for the desktop app until that changes. The app's **Set-up Info** window gives the person the commands that install the garnet-scoping plugin, which carries the watcher, its hooks and the rules (P5), and the command that starts a terminal session with the channel. The channel uses Node's standard library only and opens no network connection.
+
+### R7 (withdrawn): the board
+
+Withdrawn 2026-12-10: garnet-scoping has no board panel, no board editor and no board file of its own: R7.1 to R7.6, R7.8 and R7.9 are withdrawn. Boards are Koinographa's (2026-12): its plugin gives agents `board_read`, `board_change` and `board_answer`, on its own board files. R7.4 and R7.6 had been withdrawn on that date as stated beneath each, and R12 and R13 with them; the panel itself, kept until then for the person's existing boards, went on 2026-12-10, once Koinographa had been shown to open them with their images. What follows is the record of what R7 required. R7.7, which is not about the board, stays in force above.
 
 R7.1. A session's window has a board beside its Desk: a whiteboard on which the person places shapes (rectangles, ellipses, diamonds), writes text in them, and joins them with lines and arrows. Freehand drawing is not part of the board. Images are (R7.8).
 
@@ -123,8 +129,6 @@ R7.4. Withdrawn: the agent no longer changes a board through garnet-scoping. The
 R7.5. The person's edits and the agent's requests merge by element, so that neither overwrites the other: a change to the board file from outside the window is merged element by element, the newer version of each element winning, and the board file is always written whole and atomically.
 
 R7.6. Withdrawn: the board carries no signal to the agent. Review, Editing and the questions' sending are removed from the window, and a Review standing in an older state file is not reported by the watcher or the channel. Formerly: the board carried two signals from the person to the agent. **Editing** is a checkbox that any change the person makes to the board checks, and that the person unchecks when done, so the agent knows whether the board is still being changed. **Review** is a toggle the person turns on to ask the agent to read the board now, which also unchecks Editing; the agent turns it off, with its request, once it has read the board. Both are off by default, kept on disk beside the board, and stated at the head of the rendition.
-
-R7.7. The person's signals (Discuss, Hold, notes, Away) reach the agent without a message from the person. Two routes are provided. A **watcher**, a shell script that Claude Code itself runs in every session as an `asyncRewake` hook, at the end of each turn and when a session is resumed, exits when a new signal appears and so wakes the session at once, with a description of the new signal; the rules for answering are given to every session by the garnet-scoping plugin (P5). One watcher runs per session; it never depends on the agent remembering to start it, and, being a hook rather than a background command, it does not make the desktop app report the session as working. It never runs at a new session's start: Claude Code waits for a SessionStart hook to finish before the session answers, whether or not it is `asyncRewake`, so a watcher there holds the session until a signal arrives; a new session is therefore watched from the end of its first turn, and the watcher script itself exits at once if it is started there. A **channel**, an MCP server shipped in the app and run by Claude Code over stdio with the app's own binary, pushes each signal into the session the moment it appears; Claude Code loads channels only in terminal sessions started with it, as a research preview, so the watcher remains for the desktop app until that changes. The app's **Set-up Info** window gives the person the commands that install the garnet-scoping plugin, which carries the watcher, its hooks and the rules (P5), and the command that starts a terminal session with the channel. The channel uses Node's standard library only and opens no network connection.
 
 R7.8. The board takes images: the person drops or pastes one, or places it with the image tool; the agent no longer adds one (withdrawn with R7.4). Each image is kept in the board file, as the editor needs, and written once as its own file in a folder beside the board (`<session>.files/`), so that the agent can open it; the rendition lists each image with its position, size and file. PNG, JPEG, GIF, WebP and SVG are taken, up to 20 MB each.
 
@@ -196,7 +200,7 @@ R12.3. The tools are offered in every session where Claude Code loads the garnet
 
 ### R13. Questions on the board (withdrawn)
 
-Withdrawn 2026-12: Add question, and the sending of a question with Review, are removed. Exchanges already on a board stay, and Remove this exchange remains (R13.5, for the person only). What follows is the record of what R13 required.
+Withdrawn 2026-12: Add question, and the sending of a question with Review, are removed. Exchanges already on a board stayed, and Remove this exchange remained (R13.5, for the person only), until the board panel itself was withdrawn on 2026-12-10 (R7). What follows is the record of what R13 required.
 
 Now: the person asks about something on the board only by Review, which tells the agent to read the board without saying what about (R7.6), or in the conversation, away from the thing asked about.
 
@@ -248,7 +252,7 @@ R16.4. An aside uses tokens on the person's account; the app says so where it is
 
 ### R17. Away
 
-Now: the agent cannot tell whether the person is there, and it cannot tell whether the board on which it places an image is open.
+Now: the agent cannot tell whether the person is there.
 
 R17.1. The window's header has an **Away** toggle, with an optional time of return ("away until 15:00"). Turning it on or off reaches the agent as a signal (R7.7) and shows on the session's row in the list (R8).
 
@@ -256,7 +260,7 @@ R17.2. While the person is away, the agent does not sit idle on a question: it k
 
 R17.3. Turning Away off reaches the agent as a signal. The agent then welcomes the person back and takes them through what happened and what is pending (the work done, then each kept question) one at a time, as the person answers. A time of return that passes is shown by the app and changes nothing until the person turns Away off.
 
-R17.4. The state the agent reads also says whether this session's window is open and its board shown, worded as a fact about the window and not about the person's attention (northstar: nothing is inferred from silence).
+R17.4. Withdrawn 2026-12-10, with the board: the state the agent reads was also to say whether this session's window is open and its board shown, worded as a fact about the window and not about the person's attention (northstar: nothing is inferred from silence). The window has no board to be shown, and the rendition says nothing of the window.
 
 ### R18. The manual
 
@@ -270,7 +274,7 @@ R18.3. The manual works without a network connection: lessons, captions and voic
 
 R18.4. The manual is designed before any lesson is made: the list of lessons and where each is offered, the script of each, how its animation is produced and kept current as the interface changes, and the voice. That design is put to the owner, as every design is.
 
-R18.5. A lesson plays in a manual window of its own, which opens beside the person's session window, on a demo session shipped with the app. The person's own session stays in view while a lesson plays, and nothing a lesson does reaches a real session: it sends no signal and changes no board.
+R18.5. A lesson plays in a manual window of its own, which opens beside the person's session window, on a demo session shipped with the app. The person's own session stays in view while a lesson plays, and nothing a lesson does reaches a real session: it sends no signal and changes no file of a real session.
 
 R18.6. When a lesson has played, it asks the person to do its step themselves on the demo ("Your turn: press Hold on the demo") and confirms when they have. The person can skip this.
 
@@ -283,8 +287,8 @@ R18.9. The lessons, each one task, in five groups:
 - **Getting around:** 1. Find the sessions waiting for you. 2. Read the Dock count (macOS only; on Ubuntu the count reaches only some launchers). 3. Switch between Waiting first, Recent first and Alphabetical. 4. Find a session by title or folder. 5. Open another session's window. 6. Turn panels on and off. 29. See the sessions another session started (R20). 30. Find out what anything is with What's This (R21). 31. Hear when a session needs you (R22).
 - **Following the agent:** 7. Read the Desk at a glance. 8. See why a session is waiting. 9. Follow the Trail turn by turn. 10. Read what the agent keeps in Memory. 11. See what the agent's subagents are doing. 12. Spot a compaction and read its summary. 13. Check the work running in the background and the wake-ups.
 - **Talking to the agent:** 14. Ask the agent about a row (Discuss). 15. Ask an aside without interrupting. 16. Pause the agent with Hold. 17. Tell the agent you are away, and come back. 18. Answer a note the agent pinned for you. 19. Check that a signal reached the agent.
-- **Working on the board:** lessons 20 to 24 (draw, ask a question, follow up, review, mock-up) are withdrawn with the board's agent-facing controls (2026-12); their numbers are not reused.
-- **Setting up:** 25. Set up Claude Code with Set-up Info. 26. Update the install when the app says it is stale. 27. Choose the board's side in Settings. 28. Preview and open the files the agent sent you.
+- **Working on the board:** lessons 20 to 24 (draw, ask a question, follow up, review, mock-up) are withdrawn with the board's agent-facing controls (2026-12); their numbers are not reused. Lesson 27 (choose the board's side in Settings) is withdrawn with the board panel (2026-12-10), and its number is not reused.
+- **Setting up:** 25. Set up Claude Code with Set-up Info. 26. Update the install when the app says it is stale. 27. Withdrawn 2026-12-10 (the board's side in Settings). 28. Preview and open the files the agent sent you.
 
 R18.10. A lesson is found from a **?** at the right of each panel's header, which lists that panel's lessons, and from **How do I…** in the Help menu (⌘? on macOS; F1 on Ubuntu, where F1 is the usual key for help), which opens the manual window with a search over every lesson's title and captions.
 
@@ -294,15 +298,15 @@ R18.12. The manual window cannot be taken for a session window: it is framed by 
 
 ### R19. Resizing panels
 
-R19.1. Open panels are separated by splitters: a divider between each pair of neighbouring panels that the person drags to move the space between them. A divider between panels side by side is vertical and drags left and right; the divider between the Desk's panels and the board, when the board is above or below them (D9), is horizontal and drags up and down.
+R19.1. Open panels are separated by splitters: a divider between each pair of neighbouring panels that the person drags to move the space between them. The panels lie side by side, so a divider is vertical and drags left and right. (Withdrawn 2026-12-10, with the board: the horizontal divider between the Desk's panels and the board, when the board was above or below them.)
 
 R19.2. A drag changes only the two panels either side of the divider, and neither is made smaller than 90 px.
 
-R19.3. A divider thickens and shows the resize cursor while hovered or dragged. The divider between the Desk's panels and the board is drawn stronger than those between the Desk's panels.
+R19.3. A divider thickens and shows the resize cursor while hovered or dragged.
 
-R19.4. A double-click on a divider gives its two panels their default sizes back: the board half the window (D9), and the Desk's panels their usual shares.
+R19.4. A double-click on a divider gives its two panels their default sizes back, their usual shares. (Withdrawn 2026-12-10: the board's half of the window.)
 
-R19.5. The sizes are remembered as the open panels are, across windows and restarts.
+R19.5. The sizes are remembered as the open panels are, across windows and restarts. A stored size or visibility for the board, kept by versions that had one, is ignored and not written again.
 
 ### R20. Spawned sessions
 
@@ -390,7 +394,7 @@ R22.6. What the app sends phonorheos is only the sentence to speak, with the app
 - P13. **Asides** are answered by a single tool-less completion over the session's own transcript, the prefix served from Claude Code's prompt cache where it is still warm (`$.model.fork`, in use in a mod on this machine). Probed 2026-11-14 in the desktop app: a fork started while the agent was running a 25-second command answered in 2.9 s, before the command ended, without interrupting the agent. It sees the session as of the agent's last request, so an aside knows everything up to the step in progress but not that step's own result, and its answer says so.
 - P14. **Voice-over** is spoken by phonorheos, the lab's local speech app, when the lessons are made, and the audio ships with the app; phonorheos today only plays speech and keeps it in memory (checked 2026-11-14: no endpoint returns audio or writes a file), so making the voice-over needs a way to render speech to a file added to phonorheos first, a change in that repository.
 - P15. **Lessons replay the interface, not video:** each lesson is a script of steps (point at an element, click, type, wait), each step naming the element it acts on and its caption, which the manual window plays on the app's own interface with an overlaid pointer. Reason: a recording goes stale with every interface change and weighs tens of megabytes, while a script names elements, so R18.11's check can find a lesson whose element has gone, and the same named element checks the person's own try (R18.6).
-- P16. **The demo session** is a fixture shipped with the app: a transcript, a board and a state file in a folder of its own, read by the same code as a real session, so that a lesson shows the real panels; the manual window writes signals only to that folder, never to the boards folder.
+- P16. **The demo session** is a fixture shipped with the app: a transcript and a state file in a folder of its own, read by the same code as a real session, so that a lesson shows the real panels; the manual window writes signals only to that folder, never to the boards folder.
 - P17. **Spawned sessions** are read from the desktop app's own record of each session (`~/Library/Application Support/Claude/claude-code-sessions/…/local_<id>.json`), which holds the session's transcript id (`cliSessionId`) and, for a spawned session, the record id of the session that started it (`spawnedFrom.sessionId`). The record is undocumented; it is read only, and where it is missing or unrecognised every session is listed at the top level (R20.3, R6). Found 2026-11-21 on desktop app sessions running Claude Code 2.1.328; transcripts themselves do not name the parent.
 - P18. **Finding phonorheos** is a request over its Unix socket (`~/Library/Application Support/phonorheos/phonorheos.sock` on macOS, `$XDG_RUNTIME_DIR/phonorheos/phonorheos.sock` on Linux, or `PHONORHEOS_SOCKET` where set): `GET /health`, then `GET /status` for its version and voice state. A missing socket, or one that refuses the connection, means phonorheos is not running. The folder holding the socket is watched, so that a start or a quit is seen at once, with a 30-second check behind it. Speech is `POST /speak`; Read aloud's Stop is `POST /stop`. Probed 2026-11-21 against phonorheos 0.10.0: `/health` answered in 16 ms and `/status` reported the voice ready. The list of voices awaits an endpoint being added to phonorheos (`GET /voices`), proposed the same day.
 
