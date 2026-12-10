@@ -70,7 +70,7 @@ const L={
  plan:[[7,'Read the Desk at a glance'],[14,'Ask the agent about a row (Discuss)']],
  now:[[7,'Read the Desk at a glance'],[14,'Ask the agent about a row (Discuss)'],[16,'Pause the agent with Hold']],
  waiting:[[8,'See why a session is waiting'],[13,'Check the work running in the background and the wake-ups']]};
-const ALL=[[1,'Find the sessions waiting for you'],[7,'Read the Desk at a glance'],[8,'See why a session is waiting'],[13,'Check the work running in the background and the wake-ups'],[14,'Ask the agent about a row (Discuss)'],[15,'Ask an aside without interrupting'],[16,'Pause the agent with Hold'],[17,'Tell the agent you are away, and come back'],[21,'Ask a question on the board'],[25,'Set up Claude Code with Set-up Info']];
+const ALL=[[1,'Find the sessions waiting for you'],[7,'Read the Desk at a glance'],[8,'See why a session is waiting'],[13,'Check the work running in the background and the wake-ups'],[14,'Ask the agent about a row (Discuss)'],[15,'Ask an aside without interrupting'],[16,'Pause the agent with Hold'],[17,'Tell the agent you are away, and come back'],[25,'Set up Claude Code with Set-up Info']];
 let popEl=null;
 function closePop(){if(popEl){popEl.remove();popEl=null}}
 function pop(panel,btn){closePop();const p=document.createElement('div');p.className='pop';p.innerHTML='<div class="t">Lessons for this panel</div>'+L[panel].map(([n,t])=>`<div class="lesson" onclick="play(${n},'${t.replace(/'/g,"\\'")}')"><span>${t}</span><span class="play">Play</span></div>`).join('')+'<div class="lesson muted" onclick="openManual(true)">All lessons, How do I…</div>';btn.closest('.card').append(p);popEl=p}

@@ -10,15 +10,9 @@ Open questions: what is captured and what is never captured (password fields, ot
 
 Raised 2026-10-19.
 
-## A shared whiteboard
+## A shared whiteboard (settled: Koinographa's)
 
-Engineers think together at a whiteboard. A simple one would serve here: a board window in garnet-scoping, opened from a session's Desk, where the person and the agent each drop shapes onto the board, put text in them, and join them with lines and arrows. No freehand drawing, so that everything on the board is something the agent can read exactly.
-
-The board is an Excalidraw file: JSON (the format and its editor are MIT), in which each shape carries its text and each arrow records the two shapes it joins. The person edits it in the board window, the editor embedded; the agent reads and writes the same file with ordinary file tools, and its shapes and arrows appear on the board as the file changes. The session alternates, as a whiteboard session largely does: one holds the marker, then the other.
-
-Open questions: where a board's file lives (in the session's working folder, beside the work it is about, or in a notes vault when it should outlast the session); how the board's changes reach the agent (the agent reads the file when asked, or the message hook above attaches the changes since the agent's last turn to each message); garnet-scoping then writes files (the board), where the requirements describe an app that only reads; JSON Canvas (also an open format) as a lighter alternative, at the cost of an editor of its own.
-
-Raised 2026-10-19.
+Raised 2026-10-19 as a board window in garnet-scoping where the person and the agent each drop shapes, text and arrows. It was built as the board panel (an Excalidraw file per session, its rendition and request file), and then handed to Koinographa, the lab's board app: the agent's tools and signals went in 0.17.0 (2026-12-08), and the panel itself was removed on 2026-12-10 (requirements R7, withdrawn). The idea is no longer garnet-scoping's.
 
 ## A glossary per project
 
@@ -47,7 +41,7 @@ Messaging apps let one highlight part of an earlier message and quote it in a ne
 
 It is a finer form of signalling intent at the point of reading (northstar draft, intent 2): the reference is made exact by the selection itself, with no description of what is meant.
 
-Open questions: how a quote is shown on the Desk once sent (a flag on its row with the quoted words, or a mark on the words themselves); whether a quote must carry a note, since quoted words without a question say less than a flag; how a quote of text that later changes (a Last word replaced by a newer message) keeps pointing at what was quoted; whether quotes from the board's text belong here too.
+Open questions: how a quote is shown on the Desk once sent (a flag on its row with the quoted words, or a mark on the words themselves); whether a quote must carry a note, since quoted words without a question say less than a flag; how a quote of text that later changes (a Last word replaced by a newer message) keeps pointing at what was quoted.
 
 Raised 2026-10-20.
 
@@ -58,11 +52,11 @@ The person runs Claude Code sessions on more than one machine (a Mac and an Ubun
 The design was worked out with the owner on 2026-11-21 and written up as a proposal in the Library (Proposals, "Sessions on other machines for garnet-scoping"), where the reasons, the alternatives set aside and the open questions are recorded. In brief, as ruled:
 
 - **Peers at one version.** garnet-scoping runs on every development machine that runs Claude Code (all have a desktop); each serves its own sessions and shows the others', and all instances must be at the same version, a machine at another version being shown as refused.
-- **Full use, the same UI.** A remote session works as a local one does (Desk, Trail, board, every signal); the Sessions panel gains machine names as its top level, Waiting first stays one list across all machines, the Dock count covers them all, and each session still opens in its own window.
+- **Full use, the same UI.** A remote session works as a local one does (Desk, Trail, every signal); the Sessions panel gains machine names as its top level, Waiting first stays one list across all machines, the Dock count covers them all, and each session still opens in its own window.
 - **Found by Bonjour, trusted by pairing.** A typed address is the fallback; a found machine is trusted only after the person confirms, once, that both screens show the same six-digit code.
 - **Mutual TLS with pinned certificates.** Each machine's private key is kept with Electron's `safeStorage` (the Keychain, or GNOME Keyring), and LAN sharing is refused without a secure store.
 - **Off by default, private addresses only.** With sharing off, R5.4 is unchanged; with it on, the app reaches only Bonjour and paired peers at private addresses.
-- **Features tied to a machine.** Speech follows each machine's own settings; a remote file is previewed, or opened as a copy, but not shown in the Finder; raw output is fetched for the one action picked, never saved; the serving machine's board file is the single authority.
+- **Features tied to a machine.** Speech follows each machine's own settings; a remote file is previewed, or opened as a copy, but not shown in the Finder; raw output is fetched for the one action picked, never saved; the serving machine's state file is the single authority.
 
 Set aside: SSH instead of a listener; view only first; one window per machine; a certificate authority (Infisical) for now; answering a session's question from the app, and Claude Code's Remote Control, which goes through Anthropic.
 
