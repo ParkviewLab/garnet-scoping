@@ -49,12 +49,8 @@ contextBridge.exposeInMainWorld('garnet', {
     onChanged: (fn) => ipcRenderer.on('speech:changed', (_e, s) => fn(s)),
   },
   board: {
-    open: () => ipcRenderer.invoke('board:open'),
-    save: (scene) => ipcRenderer.invoke('board:save', scene),
-    ready: () => ipcRenderer.invoke('board:ready'),
     delivery: () => ipcRenderer.invoke('board:delivery'),
     onDelivery: (fn) => ipcRenderer.on('board:delivery', (_e, d) => fn(d)),
-    onExternal: (fn) => ipcRenderer.on('board:external', (_e, els) => fn(els)),
     setState: (next) => ipcRenderer.invoke('board:set-state', next),
     onState: (fn) => ipcRenderer.on('board:state', (_e, s) => fn(s)),
   },

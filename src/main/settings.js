@@ -2,22 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The app's settings, kept in its own user-data folder (never under the
-// Claude configuration directory): which half of a session window the board
-// takes, and the speech features (R22), each off until the person turns it on.
+// Claude configuration directory): the speech features (R22), each off until
+// the person turns it on. A stored key that is no longer known (the side of
+// the board, once kept here) is ignored on load and not written again.
 
 import { readFileSync } from 'node:fs'
 import { mkdir, writeFile, rename } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
-export const BOARD_SIDES = ['left', 'right', 'top', 'bottom']
 export const SPEECH = { waiting: false, finished: false, readAloud: false, voice: null }
-export const DEFAULTS = { boardSide: 'right', speech: SPEECH }
+export const DEFAULTS = { speech: SPEECH }
 
 // Keeps only known keys with valid values, so a damaged file falls back to
 // the defaults key by key.
 export function clean(raw) {
   const out = { ...DEFAULTS, speech: { ...SPEECH } }
-  if (raw && BOARD_SIDES.includes(raw.boardSide)) out.boardSide = raw.boardSide
   const sp = raw?.speech
   if (sp && typeof sp === 'object') {
     for (const k of ['waiting', 'finished', 'readAloud']) out.speech[k] = sp[k] === true

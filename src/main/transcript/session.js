@@ -96,9 +96,6 @@ export function createSession(id = null) {
     deliveries: [], // files the agent sent the person: { id, files, caption, at }
     subagents: new Map(), // tool-use id -> subagent the session started (R9)
     wakeups: [], // ScheduleWakeup calls: { at (when it fires), reason, prompt, setAt } (R10.2)
-    // Earlier sessions this one continues: a resumed or forked conversation
-    // begins with the earlier records, which keep their own session id.
-    lineage: [],
     pending: new Map(), // tool-use id -> action awaiting its result
     unknown: new Map(), // record type -> count
     bad: 0,
@@ -160,8 +157,6 @@ export function createSession(id = null) {
 
   function apply(raw) {
     s.records += 1
-    const sid = raw?.sessionId
-    if (s.id && typeof sid === 'string' && sid !== s.id && s.lineage.at(-1) !== sid && !s.lineage.includes(sid)) s.lineage.push(sid)
     const r = classify(raw)
     const f = s.facts
     if (r.sidechain) return r
@@ -420,8 +415,6 @@ export function snapshot(s) {
     subagents: [...s.subagents.values()].reverse(),
     // The wake-ups the session set; the window shows those still to come.
     wakeups: s.wakeups.slice(-5),
-    // The earlier sessions, the most recent first.
-    lineage: [...s.lineage].reverse(),
     lastWord: last ? { text: last.closing, recap: last.recap, ask: last.ask, at: last.closingAt, agentSpokeLast, working: running } : null,
     touched: last ? { files: [...last.files], notes: [...last.notes] } : { files: [], notes: [] },
     turns: turns.map((t) => ({

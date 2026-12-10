@@ -25,20 +25,6 @@
     },
     {
       "target": [
-        "tog-board"
-      ],
-      "action": "click",
-      "caption": "Board off: the panels take the whole window."
-    },
-    {
-      "target": [
-        "tog-board"
-      ],
-      "action": "click",
-      "caption": "And the board on again."
-    },
-    {
-      "target": [
         "tog-memory"
       ],
       "action": "click",

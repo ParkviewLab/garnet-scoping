@@ -14,7 +14,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { listSessions } from './transcript/sessions.js'
 import { listMemory } from './transcript/memory.js'
 import { follow } from './follower.js'
-import { openBoard, inheritBoard } from './board.js'
+import { openBoard } from './board.js'
 import { openAboutWindow, openLicensesWindow } from './about.js'
 import { loadSettings, saveSettings, clean } from './settings.js'
 import { createSpeech, transitions } from './speech.js'
@@ -92,9 +92,9 @@ async function showSessions() {
   openSession(known[0], { sessions: true })
 }
 
-// A session's window: its Desk and its board.
+// A session's window: its Desk.
 // The manual's window is such a window on a copy of the demo session (`demo`),
-// whose board, memory and work files are in that copy (`info.dirs`).
+// whose Desk state, memory and work files are in that copy (`info.dirs`).
 function openSession(info, { sessions = false, demo = false, query = {}, bounds = null } = {}) {
   const open = windows.get(info.id)
   if (open && !open.win.isDestroyed()) return open.win.focus()
@@ -111,16 +111,13 @@ function openSession(info, { sessions = false, demo = false, query = {}, bounds 
   const send = (channel, payload) => !win.isDestroyed() && win.webContents.send(channel, payload)
   const dirs = info.dirs ?? { boards: BOARDS, memory: join(PROJECTS, info.project ?? '', 'memory') }
   const entry = { win, follower, board: null, project: info.project, file: info.file, dirs, demo }
-  // A session that continues an earlier one takes over its board first
-  // (inheritBoard); the board is opened once that is settled.
+  // The Desk's state is opened once the session has been read.
   entry.boardReady = follower.ready
-    .then(() => (demo ? null : inheritBoard(info.id, follower.view().lineage)))
     .catch(() => null)
     .then(() => {
       entry.board = openBoard(info.id, {
         title: info.title,
         dir: dirs.boards,
-        onExternal: (elements) => send('board:external', elements),
         onDelivery: (d) => send('board:delivery', d),
         onState: (state) => {
           send('board:state', state)
@@ -308,21 +305,12 @@ function registerIpc() {
     const full = w && inside(w.dirs.memory, path)
     return full && full.endsWith('.md') ? readFile(full, 'utf8') : null
   })
-  ipcMain.handle('board:open', async (e) => {
-    const w = entryOf(e)
-    if (!w) return null
-    const board = await w.boardReady
-    const scene = await board.load()
-    return { paths: board.paths, scene, state: await board.state(), inheritedFrom: scene?.inheritedFrom ?? null }
-  })
   // The window may ask for a hold or release one; only the agent confirms it.
   ipcMain.handle('board:set-state', (e, next) => {
     const { hold, ...rest } = next ?? {}
     return entryOf(e)?.boardReady.then((b) => b.setState(hold === 'requested' || hold === 'off' ? { ...rest, hold } : rest))
   })
   ipcMain.handle('session:discuss', (e, op) => entryOf(e)?.boardReady.then((b) => b.discuss(op)))
-  ipcMain.handle('board:save', (e, scene) => entryOf(e)?.boardReady.then((b) => b.save(scene)))
-  ipcMain.handle('board:ready', (e) => entryOf(e)?.boardReady.then((b) => b.ready()))
   ipcMain.handle('board:delivery', (e) => entryOf(e)?.boardReady.then((b) => b.delivery()))
   // Files the agent delivered in this session: opened with their default
   // app, or read for the in-app preview. Only delivered files are served.
@@ -347,9 +335,7 @@ function registerIpc() {
 }
 
 // Every request that is not for the app's own files is refused (R5.4),
-// before any connection is made. Excalidraw lists a CDN beside the bundled
-// copy of each font; those attempts are refused like any other, and the
-// bundled copy is the one used.
+// before any connection is made.
 function refuseNetwork() {
   const dev = process.env.ELECTRON_RENDERER_URL
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
