@@ -671,7 +671,12 @@ const compactionOpen = new Map() // key -> 'first' | 'all'
 function compactionEl(it, i, j) {
   const key = `compaction:${i}:${j}`
   const box = ui(el('div', 'item compaction'), 'compaction')
-  const who = it.trigger === 'manual' ? 'by you (/compact)' : it.trigger === 'auto' ? 'by Claude Code (the context was full)' : ''
+  const who = {
+    manual: 'by you (/compact)',
+    auto: 'by Claude Code (the context was full)',
+    away: 'by Claude Code, from a summary written whilst you were away',
+    cache: 'by Claude Code, because the prompt cache had expired',
+  }[it.trigger] ?? ''
   const size = it.preTokens != null ? ` · ${tokens(it.preTokens)} tokens of context${it.postTokens != null ? ` replaced by a summary of ${tokens(it.postTokens)}` : ''}` : ''
   const line = el('div', 'compaction-line', `Context compacted at ${clock(it.at)} ${who}${size}`)
   box.append(line)
