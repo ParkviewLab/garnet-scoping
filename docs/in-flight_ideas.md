@@ -63,3 +63,27 @@ Set aside: SSH instead of a listener; view only first; one window per machine; a
 Open: whether to add the feature at all, which the owner is deciding; the wording of the restated axiom 4, R5.4, S2 and P2; and the smaller questions listed in the proposal.
 
 Raised 2026-11-21; proposal written 2026-11-21.
+
+## Agent's Unanswered Questions: a panel of what the agent is waiting on
+
+A question the agent asks the person in the conversation is shown only there, and once later messages bury it the person finds it only by scrolling back. A question asked with Claude Code's question tool is shown as the session's waiting reason (R8.4), but only while the session waits on it. A Claude Code mod of the owner's, open-questions, lists the unanswered questions in a pane inside Claude Code, for the one session whose pane is open. The idea is the same list as a panel of the session's window, so that it is seen beside the Desk, for any session that has a window, with answers sent from the panel.
+
+The design was drafted as requirements on 2026-11-29 ([garnet-scoping pull request 120](https://github.com/ParkviewLab/garnet-scoping/pull/120), closed unmerged in favour of this entry, which keeps what was good in it):
+
+- **The panel.** Named Agent's Unanswered Questions and turned on and off as the other panels are, it lists the questions the agent has asked the person in this session that are neither answered nor settled or made moot by what happened later, each phrased so that it can be read without the conversation, oldest first, without its subagents' questions.
+- **Refresh.** The list is made only when the person presses Refresh, and the panel shows when ("Refreshed at 14:32"); a refresh uses tokens on the person's account, the panel says so, and the app never refreshes on its own (R16.4).
+- **Drawn up by a copy of the session.** As for an aside (R16, P13), Refresh writes a request into the session's state file, the plugin's poll runs one tool-less completion over the session's transcript with the prompt the mod uses, and the list is written to a file that the panel shows.
+- **Said to be fallible.** The panel says that a copy of the session drew the list up, not the agent, and that it can miss a question or list one that has been answered (northstar, axiom 2).
+- **Answering.** Each question has an answer field, and Send all sends every question that has an answer to the agent in one message, each question quoted above its answer, and removes them from the list.
+- **Drafts.** An answer not yet sent is kept with the session's marks (R2.7), so that closing the window does not lose it.
+- **Help.** The panel has its lesson in the manual (R18) and its entries in What's This (R21).
+
+Ruled 2026-11-29: the name, with "unanswered" rather than "open", since an open question can also mean one that invites discussion rather than a short answer.
+
+Set aside on 2026-12-11: having the agent record each question through `desk_answer` as it asks it, so that the list would be exact and need no refresh. An independent review found three grounds against it. It makes the agent's own report the basis of the list, where axiom 2 puts the record first. A request from the agent is applied only while the session's window is open. An answer returned as a signal is cut to 300 characters and reaches the agent as a reminder, so the transcript does not hold it as the person's message.
+
+To settle before requirements are written: whether the plugin can submit the person's message from its poll (the mod submits from a button pressed inside Claude Code; the plugin submits nothing today, and a submission from a timer, with the agent idle or in the middle of a turn, is untested, so a probe is needed); what the panel shows for a session that is not running, where nothing polls and neither Refresh nor Send all can work; whether the copy runs at low effort, as an aside's copy does, or at the mod's default, which may change what the list catches; and an id for each question, so that a draft stays with its question when a refresh words it differently (the mod keeps a draft under the question's wording).
+
+Open questions: whether answers reach the agent as the person's own message in the conversation (proposed, and what the review supports: the conversation then records the answer, at any length) or as a signal, as a Discuss answer does; whether a question asked with Claude Code's question tool and still waiting is listed, marked "answer in Claude Code" and without an answer field (proposed), or left out, since R8.4 already shows it; whether the open-questions mod is kept once the panel exists (a list inside Claude Code for sessions with no window open) or retired, so that one thing does the job; whether the panel's name needs a rule keeping it apart from the questions asked on a Koinographa board, now that garnet-scoping has no board of its own.
+
+Raised 2026-11-29; drafted as requirements the same day; moved here 2026-12-11.
