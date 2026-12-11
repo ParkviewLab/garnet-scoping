@@ -4,6 +4,16 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+## [v1.0.2] - 2026-12-10
+
+### Highlights
+
+Compatibility is confirmed through Claude Code 2.1.345. The Trail now describes idle compactions accurately: sessions compacted automatically while you were away, or after the prompt cache expired, are labelled "by Claude Code, from a summary written whilst you were away" and "by Claude Code, because the prompt cache had expired" rather than the previous, incorrect "the context was full". Five new Claude Code bookkeeping record types are ignored instead of reported as unknown.
+
+### Bug fixes
+
+- Claude Code 2.1.345 compatibility (#131)
+
 ## [v1.0.1] - 2026-12-10
 
 ### Highlights
