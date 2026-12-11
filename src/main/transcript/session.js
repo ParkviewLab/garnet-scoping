@@ -12,7 +12,7 @@ import { isAbsolute, resolve } from 'node:path'
 import { classify } from './records.js'
 
 // The Claude Code versions this reader was checked against (R6.2).
-export const CHECKED_VERSIONS = { lowest: '2.1.170', highest: '2.1.328' }
+export const CHECKED_VERSIONS = { lowest: '2.1.170', highest: '2.1.345' }
 
 // Kept per action so that its output can be shown on request (R5.2), without
 // holding very large outputs whole.
@@ -321,6 +321,12 @@ export function createSession(id = null) {
       case 'compaction':
         turn().items.push({ type: 'compaction', trigger: r.trigger, preTokens: r.preTokens, postTokens: r.postTokens, at: r.at, summary: null })
         break
+      case 'compaction-reason': {
+        // The notice follows its compaction, possibly in a later turn.
+        const marker = s.turns.flatMap((t) => t.items).findLast((it) => it.type === 'compaction' && it.trigger === 'auto')
+        if (marker) marker.trigger = r.reason
+        break
+      }
       case 'compact-summary': {
         const items = turn().items
         const marker = [...items].reverse().find((it) => it.type === 'compaction' && it.summary == null)
