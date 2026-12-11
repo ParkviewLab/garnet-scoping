@@ -31,7 +31,20 @@ const IGNORED_TYPES = new Set([
   'session-owner',
   // Claude Code 2.1.328: the folder a session moved to (relocatedCwd).
   'relocated',
+  // Claude Code 2.1.330 to 2.1.345's own bookkeeping: where the requests went,
+  // the permission denials counted, the data-flow records and their gaps, and
+  // the sessions this one was derived from.
+  'data-flow-records',
+  'data-flow-incomplete',
+  'api-request-route',
+  'denial-counts',
+  'derived-from',
 ])
+
+// Claude Code 2.1.335: a notice after an automatic compaction that was not
+// made because the context was full, but whilst the person was away or once
+// the prompt cache had expired.
+const COMPACTION_REASONS = { compacted_while_away: 'away', compacted_after_cache_expiry: 'cache' }
 
 // Attachment kinds that hold the session's setup rather than its work; never
 // shown (R5.5).
@@ -181,7 +194,8 @@ export function classify(r) {
       if (r.subtype === 'compact_boundary') {
         const m = r.compactMetadata ?? {}
         rec = { kind: 'compaction', trigger: m.trigger === 'manual' ? 'manual' : 'auto', preTokens: Number.isFinite(m.preTokens) ? m.preTokens : null, postTokens: Number.isFinite(m.postTokens) ? m.postTokens : null }
-      } else rec = { kind: 'system' }
+      } else if (COMPACTION_REASONS[r.tag]) rec = { kind: 'compaction-reason', reason: COMPACTION_REASONS[r.tag] }
+      else rec = { kind: 'system' }
       break
     default:
       rec = IGNORED_TYPES.has(r.type) ? { kind: 'ignored' } : { kind: 'unknown', type: String(r.type) }

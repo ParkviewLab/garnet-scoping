@@ -37,7 +37,7 @@ describe('classify', () => {
   })
   it('counts an unknown record type instead of failing', () => {
     expect(classify(F.unknown('brand-new-kind'))).toMatchObject({ kind: 'unknown', type: 'brand-new-kind' })
-    for (const type of ['tools-used', 'dev-mods', 'session-owner', 'relocated']) expect(classify({ type, sessionId: 's1' }).kind).toBe('ignored')
+    for (const type of ['tools-used', 'dev-mods', 'session-owner', 'relocated', 'data-flow-records', 'data-flow-incomplete', 'api-request-route', 'denial-counts', 'derived-from']) expect(classify({ type, sessionId: 's1' }).kind).toBe('ignored')
   })
 })
 
@@ -227,5 +227,11 @@ describe('subagents and compaction', () => {
     const items = v.turns.flatMap((t) => t.items)
     expect(items.find((it) => it.type === 'compaction')).toMatchObject({ trigger: 'manual', preTokens: 494493, postTokens: 25821, summary: 'This session is being continued from a previous conversation.' })
     expect(v.turns.map((t) => t.human?.text)).not.toContain('This session is being continued from a previous conversation.')
+  })
+  it('gives an automatic compaction the reason its later notice states (2.1.335)', () => {
+    const boundary = () => { const b = { ...F.human('x'), type: 'system', subtype: 'compact_boundary', compactMetadata: { trigger: 'auto', preTokens: 250000, postTokens: 9000 } }; delete b.message; return b }
+    const notice = (tag) => { const n = { ...F.human('x'), type: 'system', subtype: 'informational', level: 'notice', tag, content: 'Compacted' }; delete n.message; return n }
+    const v = build([F.human('a'), boundary(), F.human('b'), notice('compacted_while_away'), boundary(), notice('compacted_after_cache_expiry'), boundary(), notice('something_else')])
+    expect(v.turns.flatMap((t) => t.items).filter((it) => it.type === 'compaction').map((it) => it.trigger)).toEqual(['away', 'cache', 'auto'])
   })
 })
