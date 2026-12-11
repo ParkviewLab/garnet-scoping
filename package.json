@@ -1,6 +1,6 @@
 {
   "name": "garnet-scoping",
-  "version": "1.0.2",
+  "version": "1.0.3-dev0",
   "description": "A desk for each Claude Code session: the agent's plan, actions, files, memory and waits, read live from the session transcript",
   "desktopName": "garnet-scoping.desktop",
   "homepage": "https://github.com/ParkviewLab/garnet-scoping",
