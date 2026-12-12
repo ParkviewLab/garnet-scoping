@@ -18,8 +18,7 @@ import { openBoard } from './board.js'
 import { openAboutWindow, openLicensesWindow } from './about.js'
 import { loadSettings, saveSettings, clean } from './settings.js'
 import { createSpeech, transitions } from './speech.js'
-import { openSetupInfo, installChannel, installPlugin } from './setupInfo.js'
-import { pluginStatus } from './plugin.js'
+import { openAgentSetup, installChannel, installPlugin, checkPlugin, registerAgentIpc } from './agentSetup.js'
 import { watchLive } from './live/index.js'
 import { pendingFromTail, sessionState, waitingCount } from './live/state.js'
 import { readEdge, readFrom } from './transcript/reader.js'
@@ -247,10 +246,10 @@ function registerIpc() {
   ipcMain.handle('manual:whats-this', () => readFile(join(MANUAL_SRC(), 'whats-this.json'), 'utf8').then(JSON.parse, () => ({ names: {}, prefixes: {} })))
   ipcMain.handle('manual:open', (e, lesson) => openManual({ lesson: Number.isInteger(lesson) ? lesson : null, from: BrowserWindow.fromWebContents(e.sender) }))
   // A lesson's step that opens one of the app's own windows, which a lesson
-  // cannot reach from its menu: Set-up Info, or Settings.
+  // cannot reach from its menu: Agent Set-up, or Settings.
   ipcMain.handle('manual:window', (e, name) => {
     if (!entryOf(e)?.demo) return
-    if (name === 'setup') openSetupInfo()
+    if (name === 'setup') openAgentSetup()
     if (name === 'settings') openSettings()
   })
   ipcMain.handle('manual:agent', (e, request) => {
@@ -261,10 +260,11 @@ function registerIpc() {
     if (entryOf(e)?.demo && Number.isInteger(lesson) && Number.isInteger(step)) return resetManual(lesson, step)
   })
   ipcMain.handle('live:get', () => live)
+  registerAgentIpc()
   // The manual's demo always shows the notice that the install is stale, for
   // its lesson on updating it (R18.9, lesson 26).
-  ipcMain.handle('setup:check', (e) => (entryOf(e)?.demo ? { ok: false, state: 'version', installedVersion: '0.12.0', version: app.getVersion(), earlier: [] } : pluginStatus(app.getVersion())))
-  ipcMain.handle('setup:open', () => openSetupInfo())
+  ipcMain.handle('setup:check', (e) => (entryOf(e)?.demo ? { ok: false, state: 'version', installedVersion: '0.12.0', version: app.getVersion(), earlier: [] } : checkPlugin()))
+  ipcMain.handle('setup:open', () => openAgentSetup())
   // From a window on the demo, only a demo session opens, on the demo's copy.
   ipcMain.handle('sessions:open', (e, info) => {
     if (!entryOf(e)?.demo) return openSession(info)
@@ -420,7 +420,7 @@ function buildMenu() {
   const about = { label: 'About garnet-scoping', click: () => openAboutWindow() }
   const licenses = { label: 'Open Source Licenses…', click: () => openLicensesWindow() }
   const prefs = { label: 'Settings…', accelerator: 'CmdOrCtrl+,', click: () => openSettings() }
-  const setupInfo = { label: 'Set-up Info…', click: () => openSetupInfo() }
+  const agentSetup = { label: 'Agent Set-up…', click: () => openAgentSetup() }
   // How do I… (R18.10): ⌘? on macOS, F1 on Ubuntu.
   const howDoI = { label: 'How do I…', accelerator: isMac ? 'Cmd+Shift+/' : 'F1', click: () => openManual({ from: BrowserWindow.getFocusedWindow() }) }
   // What's This (R21): ⌥⌘? on macOS, ⇧F1 on Ubuntu; the window's own button does the same.
@@ -431,7 +431,7 @@ function buildMenu() {
         ? [
             {
               role: 'appMenu',
-              submenu: [about, setupInfo, licenses, { type: 'separator' }, prefs, { type: 'separator' }, { role: 'services' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }],
+              submenu: [about, licenses, { type: 'separator' }, prefs, { type: 'separator' }, { role: 'services' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }],
             },
           ]
         : []),
@@ -440,7 +440,7 @@ function buildMenu() {
       { role: 'editMenu' },
       { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
       { role: 'windowMenu' },
-      { role: 'help', submenu: [howDoI, whatsThis, { type: 'separator' }, setupInfo, about, licenses] },
+      { role: 'help', submenu: [howDoI, whatsThis, { type: 'separator' }, agentSetup, about, licenses] },
     ]),
   )
 }

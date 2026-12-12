@@ -1,6 +1,6 @@
 {
   "n": 25,
-  "title": "Set up Claude Code with Set-up Info",
+  "title": "Set up Claude Code with Agent Set-up",
   "group": "Setting up",
   "panels": [
     "panel-waiting"
@@ -10,18 +10,18 @@
     {
       "target": [],
       "action": "point",
-      "caption": "Set-up Info is in the garnet-scoping menu on macOS, and in the Help menu on Ubuntu."
+      "caption": "Agent Set-up is in the Help menu."
     },
     {
       "target": [],
       "action": "window",
       "text": "setup",
-      "caption": "It opens a window of text to copy. Here it is."
+      "caption": "It opens a window that says whether Claude Code and the garnet-scoping plugin are there. Here it is."
     },
     {
       "target": [],
       "action": "point",
-      "caption": "Run its first two commands in a terminal. They install the garnet-scoping plugin, which brings the watcher and the rules into every session."
+      "caption": "Press Install, or run the commands it lists in a terminal. They install the garnet-scoping plugin, which brings the watcher and the rules into every session."
     },
     {
       "target": [],
