@@ -9,6 +9,9 @@ describe('the Agent Set-up page', () => {
   it('allows no network and no outside script', () => {
     expect(html).toContain("default-src 'none'")
   })
+  it('puts data on the page by textContent only, never as markup', () => {
+    expect(script).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/)
+  })
   it('has every element its script fills, and a Copy button for each block', () => {
     const ids = [...script.matchAll(/\$\('(\w+)'\)/g)].map((m) => m[1])
     for (const id of ['install', 'update', 'move', 'earlier', 'mcp', 'command']) {

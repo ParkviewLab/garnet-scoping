@@ -60,7 +60,11 @@ function render(s) {
 }
 
 async function refresh() {
-  render(await api.state())
+  try {
+    render(await api.state())
+  } catch (e) {
+    $('plugin').textContent = 'Could not read the state: ' + e.message
+  }
 }
 
 $('go').addEventListener('click', async () => {
@@ -74,6 +78,7 @@ $('go').addEventListener('click', async () => {
     render(r.state)
   } catch (e) {
     $('out').textContent = 'Could not run: ' + e.message
+    await refresh()
   }
   busy = false
   $('go').disabled = false
