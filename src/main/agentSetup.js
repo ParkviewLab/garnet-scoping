@@ -87,7 +87,7 @@ export async function currentState() {
     mcpPath: MCP_PATH,
     plugin,
     marketplace,
-    action: actionFor(plugin.state, marketplace.state),
+    action: actionFor(plugin.installed, marketplace.state),
     claude: path ? { path } : null,
   }
 }
@@ -108,7 +108,7 @@ export async function performInstall() {
       return { ok: false, output: `The plugin could not be written to ${before.folder}: ${err.message}\n`, state: before }
     }
   }
-  const result = await runCommands(before.claude.path, commandPlan(before.action, before.folder, before.marketplace.state))
+  const result = await runCommands(before.claude.path, commandPlan(before.action, before.folder, before.marketplace.state, { disabled: before.plugin.disabled }))
   return { ...result, state: await currentState() }
 }
 

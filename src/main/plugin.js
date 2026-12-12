@@ -13,7 +13,7 @@
 // No Electron import: the app's folders and version are passed in, so the
 // module is tested as plain Node.
 
-import { readFile, writeFile, readdir, mkdir, rename, rm, rmdir, stat } from 'node:fs/promises'
+import { readFile, writeFile, readdir, mkdir, rename, rm, rmdir, stat, chmod } from 'node:fs/promises'
 import { join, dirname, relative, delimiter, resolve } from 'node:path'
 import { execFile } from 'node:child_process'
 import { compareVersions } from './transcript/session.js'
@@ -30,14 +30,20 @@ async function filesUnder(dir) {
 }
 
 // Writes a file by a temporary name moved over the old one, so that nothing
-// reads it half written. A file that already holds these bytes is left alone.
-async function put(file, data) {
+// reads it half written, with the permission bits `mode` (a shipped script
+// stays executable). A file that already holds these bytes keeps them, its
+// mode corrected if it differs.
+async function put(file, data, mode = 0o644) {
   data = Buffer.from(data)
   const old = await readFile(file).catch(() => null)
-  if (old && Buffer.compare(old, data) === 0) return
+  if (old && Buffer.compare(old, data) === 0) {
+    if (((await stat(file)).mode & 0o777) !== mode) await chmod(file, mode)
+    return
+  }
   await mkdir(dirname(file), { recursive: true })
   const tmp = `${file}.tmp-${process.pid}`
-  await writeFile(tmp, data)
+  await writeFile(tmp, data, { mode })
+  await chmod(tmp, mode)
   await rename(tmp, file)
 }
 
@@ -60,7 +66,7 @@ export async function writeMarketplace(from, version, to) {
   for (const f of shipped) {
     let data = await readFile(join(from, f))
     if (f === join('.claude-plugin', 'plugin.json')) data = JSON.stringify({ ...JSON.parse(data), version }, null, 2) + '\n'
-    await put(join(plugin, f), data)
+    await put(join(plugin, f), data, (await stat(join(from, f))).mode & 0o777)
   }
   for (const f of await filesUnder(plugin).catch(() => [])) if (!shipped.includes(f)) await rm(join(plugin, f), { force: true })
   await pruneEmpty(plugin)
@@ -84,17 +90,20 @@ export const claudeConfigDir = (env, home) => env.CLAUDE_CONFIG_DIR || join(home
 // (P5). Reads only. `state` is 'missing' (no user-scope install; one for a
 // project alone does not count), 'disabled' (turned off in settings.json),
 // 'version' (an older version, or one not comparable), 'newer' (newer than
-// the app's) or 'ok'. `earlier` lists what is left of the installation before
-// the plugin, which would run a second watcher.
+// the app's) or 'ok'. `installed` is the same without 'disabled', and
+// `disabled` says whether it is turned off, so that a plugin that is off is
+// still updated, and kept off. `earlier` lists what is left of the
+// installation before the plugin, which would run a second watcher.
 export async function pluginStatus(version, claudeDir) {
   const installed = await readJson(join(claudeDir, 'plugins', 'installed_plugins.json'))
   const entries = installed?.plugins?.[PLUGIN_ID]
   const entry = Array.isArray(entries) ? entries.find((e) => e?.scope === 'user') : null
   const settings = await readJson(join(claudeDir, 'settings.json'))
-  let state = 'ok'
-  if (!entry) state = 'missing'
-  else if (settings?.enabledPlugins?.[PLUGIN_ID] === false) state = 'disabled'
-  else if (entry.version !== version) state = compareVersions(entry.version, version) > 0 ? 'newer' : 'version'
+  let installedState = 'ok'
+  if (!entry) installedState = 'missing'
+  else if (entry.version !== version) installedState = compareVersions(entry.version, version) > 0 ? 'newer' : 'version'
+  const disabled = !!entry && settings?.enabledPlugins?.[PLUGIN_ID] === false
+  const state = disabled ? 'disabled' : installedState
 
   const earlier = []
   const hooks = JSON.stringify(settings?.hooks ?? {})
@@ -107,7 +116,7 @@ export async function pluginStatus(version, claudeDir) {
   if (await readdir(join(claudeDir, 'mods', 'garnet-board')).then(() => true, () => false)) earlier.push('~/.claude/mods/garnet-board')
   const md = await readFile(join(claudeDir, 'CLAUDE.md'), 'utf8').catch(() => '')
   if (/^## garnet-scoping signals\s*$/m.test(md)) earlier.push('the "garnet-scoping signals" section in ~/.claude/CLAUDE.md')
-  return { state, installedVersion: entry?.version ?? null, version, earlier, ok: (state === 'ok' || state === 'newer') && !earlier.length }
+  return { state, installed: installedState, disabled, installedVersion: entry?.version ?? null, version, earlier, ok: (state === 'ok' || state === 'newer') && !earlier.length }
 }
 
 // Where Claude Code has the marketplace `garnet-scoping` from, read from
@@ -152,6 +161,7 @@ const ARGS = {
   refresh: ['plugin', 'marketplace', 'update', MARKET],
   install: ['plugin', 'install', PLUGIN_ID],
   update: ['plugin', 'update', PLUGIN_ID],
+  disable: ['plugin', 'disable', PLUGIN_ID],
 }
 
 // The commands for an `action` ('install' or 'update') given where Claude Code
@@ -159,13 +169,14 @@ const ARGS = {
 // is added where Claude Code has no marketplace of the name, the marketplace
 // is refreshed where it already points at the folder, and one that points
 // elsewhere is removed and added again, so that the plugin always comes from
-// the app's own folder.
-export function commandPlan(action, folder, marketplace) {
+// the app's own folder. `disabled` keeps a plugin that is turned off turned off.
+export function commandPlan(action, folder, marketplace, { disabled = false } = {}) {
   const step = action === 'update' ? ARGS.update : ARGS.install
   if (marketplace === 'same') return [ARGS.refresh, step]
   // Removing a marketplace uninstalls its plugins, so after a remove the
-  // plugin is installed afresh, whatever the action.
-  if (marketplace === 'elsewhere') return [ARGS.remove, ARGS.add(folder), ARGS.install]
+  // plugin is installed afresh, whatever the action; the fresh install is
+  // turned on, so one that was off is turned off again.
+  if (marketplace === 'elsewhere') return [ARGS.remove, ARGS.add(folder), ARGS.install, ...(disabled ? [ARGS.disable] : [])]
   return [ARGS.add(folder), step]
 }
 
@@ -188,8 +199,8 @@ export function commandTexts(folder, home) {
 // when it is missing and updated when it is older; an installation at the
 // right version that comes from another folder is moved to this one, so that
 // later updates come from the app's own copy. Otherwise there is nothing to
-// run: a plugin that is turned off is turned on in Claude Code, not by
-// reinstalling it, and one newer than the app's is left.
+// run: one newer than the app's is left. `state` is pluginStatus's
+// `installed`: a plugin that is turned off is updated too, and stays off.
 export const actionFor = (state, marketplace) =>
   state === 'missing' ? 'install' : state === 'version' || (state === 'ok' && marketplace === 'elsewhere') ? 'update' : null
 

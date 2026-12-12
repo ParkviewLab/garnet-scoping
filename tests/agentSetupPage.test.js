@@ -19,6 +19,7 @@ describe('the Agent Set-up page', () => {
   })
   it('has a script that parses, with a line for every state of the plugin', () => {
     expect(() => new Function(script)).not.toThrow()
-    for (const s of ['missing', 'disabled', 'version', 'newer', 'ok']) expect(script).toContain(`${s}:`)
+    for (const s of ['missing', 'version', 'newer', 'ok']) expect(script).toContain(`${s}:`)
+    expect(script).toContain('s.plugin.disabled ? OFF')
   })
 })

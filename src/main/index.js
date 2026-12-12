@@ -28,6 +28,11 @@ import { boardPaths, cleanState, BOARDS } from './board.js'
 import { parseWork, nextRun } from './work.js'
 import { DEMO_ID, listLessons, prepareDemo, agentStep, demoList, demoState } from './manual.js'
 
+// A run from source keeps its own data folder (garnet-scoping-dev), so that it
+// never writes the installed app's settings or plugin copy. Set before
+// anything reads the folder.
+if (!app.isPackaged) app.setPath('userData', join(app.getPath('appData'), `${app.getName()}-dev`))
+
 const CLAUDE = join(homedir(), '.claude')
 const PROJECTS = join(CLAUDE, 'projects')
 const LIVE_DIR = join(CLAUDE, 'sessions')

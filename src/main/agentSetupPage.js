@@ -35,17 +35,17 @@ let busy = false
 
 const PLUGIN_LINES = {
   missing: () => 'Not installed.',
-  disabled: (s) => 'Installed, version ' + s.plugin.installedVersion + ', but turned off: turn it on in Claude Code (the Plugins page of the Claude app, or /plugin in a session); Install and Update do not turn it on.',
   version: (s) => 'Installed at version ' + s.plugin.installedVersion + '; this garnet-scoping is version ' + s.plugin.version + '. Update to bring it level.',
   newer: (s) => 'Installed at version ' + s.plugin.installedVersion + ', which is newer than this app (version ' + s.plugin.version + '). Nothing to update here.',
   ok: (s) => 'Installed, version ' + s.plugin.installedVersion + ', the version of this garnet-scoping.',
 }
+const OFF = ' It is turned off: turn it on in Claude Code (the Plugins page of the Claude app, or /plugin in a session); Install and Update keep it off.'
 
 function render(s) {
   $('claude').textContent = s.claude
     ? 'Found: ' + s.claude.path
     : 'Not found. Install Claude Code, then reopen this window; the commands below can be run once it is installed.'
-  let line = PLUGIN_LINES[s.plugin.state](s)
+  let line = PLUGIN_LINES[s.plugin.installed](s) + (s.plugin.disabled ? OFF : '')
   if (s.marketplace.state === 'elsewhere' && s.plugin.state !== 'missing') line += ' It comes from another folder' + (s.marketplace.path ? ' (' + s.marketplace.path + ')' : '') + (s.action ? '; ' + (s.action === 'update' ? 'Update' : 'Install') + ' moves it to this app\\'s copy.' : '.')
   if (s.plugin.earlier.length) line += ' The earlier installation is still there (' + s.plugin.earlier.join(', ') + '), which runs a second watcher: see below for the text that removes it.'
   $('plugin').textContent = line

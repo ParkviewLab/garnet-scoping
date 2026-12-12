@@ -129,6 +129,16 @@ describe('Agent Set-up', () => {
     expect(await ran()).toEqual(['plugin marketplace remove garnet-scoping', `plugin marketplace add ${folder}`, 'plugin install garnet-scoping@garnet-scoping'])
   })
 
+  it('moves a plugin that is turned off and turns it off again', async () => {
+    await installPlugin()
+    const { folder } = await currentState()
+    await settle({ installed: '0.0.1', marketplace: '/old/place' })
+    await writeFile(join(config, 'settings.json'), JSON.stringify({ enabledPlugins: { [PLUGIN_ID]: false } }))
+    expect((await currentState()).action).toBe('update')
+    await performInstall()
+    expect(await ran()).toEqual(['plugin marketplace remove garnet-scoping', `plugin marketplace add ${folder}`, 'plugin install garnet-scoping@garnet-scoping', 'plugin disable garnet-scoping@garnet-scoping'])
+  })
+
   it('runs nothing where there is nothing to do', async () => {
     await installPlugin()
     await settle({ installed: version, marketplace: join(fake.userData, 'claude-plugin') })

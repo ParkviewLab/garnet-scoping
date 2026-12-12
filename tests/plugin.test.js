@@ -28,6 +28,16 @@ describe('writeMarketplace', () => {
     expect(left).not.toContain('old.sh')
     expect(left.some((f) => f.includes('.tmp-'))).toBe(false)
   })
+  it('keeps each shipped file\'s mode, so that the hook scripts stay executable', async () => {
+    const to = await tmp()
+    await writeMarketplace(shipped, '1.0.0', to)
+    const script = join(to, 'garnet-scoping', 'hooks', 'garnet-rewake.sh')
+    expect((await stat(script)).mode & 0o777).toBe((await stat(join(shipped, 'hooks', 'garnet-rewake.sh'))).mode & 0o777)
+    const { chmod } = await import('node:fs/promises')
+    await chmod(script, 0o600)
+    await writeMarketplace(shipped, '1.0.0', to)
+    expect((await stat(script)).mode & 0o111).not.toBe(0)
+  })
   it('rewrites nothing on a second write, and removes the folders it leaves empty', async () => {
     const to = await tmp()
     await mkdir(join(to, 'garnet-scoping', 'gone', 'deeper'), { recursive: true })
@@ -60,7 +70,7 @@ describe('pluginStatus', () => {
   })
   it('says missing, disabled, or another version', async () => {
     expect((await pluginStatus('1.2.0', await claudeDir())).state).toBe('missing')
-    expect((await pluginStatus('1.2.0', await claudeDir({ installed: '1.2.0', settings: { enabledPlugins: { [PLUGIN_ID]: false } } }))).state).toBe('disabled')
+    expect(await pluginStatus('1.2.0', await claudeDir({ installed: '1.1.0', settings: { enabledPlugins: { [PLUGIN_ID]: false } } }))).toMatchObject({ state: 'disabled', installed: 'version', disabled: true })
     expect(await pluginStatus('1.2.0', await claudeDir({ installed: '1.1.0' }))).toMatchObject({ state: 'version', installedVersion: '1.1.0', ok: false })
   })
   it('says newer, and raises no notice, when installed at a later version than the app\'s', async () => {
@@ -122,6 +132,10 @@ describe('the commands', () => {
     expect(commandPlan('install', F, 'absent')).toEqual([['plugin', 'marketplace', 'add', F], ['plugin', 'install', PLUGIN_ID]])
     expect(commandPlan('install', F, 'same')).toEqual([['plugin', 'marketplace', 'update', 'garnet-scoping'], ['plugin', 'install', PLUGIN_ID]])
     expect(commandPlan('install', F, 'elsewhere')).toEqual([['plugin', 'marketplace', 'remove', 'garnet-scoping'], ['plugin', 'marketplace', 'add', F], ['plugin', 'install', PLUGIN_ID]])
+  })
+  it('a move keeps a plugin that was turned off turned off', () => {
+    expect(commandPlan('update', F, 'elsewhere', { disabled: true }).at(-1)).toEqual(['plugin', 'disable', PLUGIN_ID])
+    expect(commandPlan('update', F, 'same', { disabled: true }).at(-1)).toEqual(['plugin', 'update', PLUGIN_ID])
   })
   it('update: a marketplace moved from elsewhere ends in install, since its removal uninstalled the plugin', () => {
     expect(commandPlan('update', F, 'same').at(-1)).toEqual(['plugin', 'update', PLUGIN_ID])
