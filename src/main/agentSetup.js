@@ -116,7 +116,8 @@ export async function performInstall() {
 // The `--agent-setup` switch (P5): what the button does, without a window.
 // The plugin's folder is written, the state read, and the button's commands
 // run, or none where the plugin is current. Returns the one line to print and
-// the exit code: 0 when the plugin is current afterwards, 1 when it is not.
+// the exit code: 0 when every step succeeded and the plugin is current
+// afterwards, 1 otherwise.
 // Uses only the app's folder and version, the file system and `claude`, so
 // that it can start before Electron is ready and needs nothing an open
 // instance of the app holds. `find` stands in for findClaude in tests.
