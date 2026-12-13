@@ -12,7 +12,7 @@ import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { mkdir, cp, writeFile } from 'node:fs/promises'
-import { writeMarketplace, pluginStatus, marketplaceStatus, findClaude, commandPlan, commandTexts, actionFor, runCommands, claudeConfigDir } from './plugin.js'
+import { writeMarketplace, pluginStatus, marketplaceStatus, findClaude, commandPlan, commandTexts, actionFor, runCommands, claudeConfigDir, isCurrent, MARKET } from './plugin.js'
 import { agentSetupPage } from './agentSetupPage.js'
 
 // The channel's scripts are copied to the app's own folder at start, so that
@@ -73,13 +73,14 @@ ${install}
 The plugin's hooks take effect in sessions started from then on.`
 }
 
-export async function currentState() {
+// `find` stands in for findClaude in tests.
+export async function currentState({ find = findClaude } = {}) {
   const folder = marketFolder()
   const dir = configDir()
   const texts = commandTexts(folder, homedir())
   const plugin = await pluginStatus(app.getVersion(), dir)
   const marketplace = await marketplaceStatus(folder, dir)
-  const path = await findClaude({ home: homedir() })
+  const path = await find({ home: homedir() })
   return {
     folder,
     configDir: dir,
@@ -111,6 +112,43 @@ export async function performInstall() {
   const result = await runCommands(before.claude.path, commandPlan(before.action, before.folder, before.marketplace.state, { disabled: before.plugin.disabled }))
   return { ...result, state: await currentState() }
 }
+
+// The `--agent-setup` switch (P5): what the button does, without a window.
+// The plugin's folder is written, the state read, and the button's commands
+// run, or none where the plugin is current. Returns the one line to print and
+// the exit code: 0 when every step succeeded and the plugin is current
+// afterwards, 1 otherwise.
+// Uses only the app's folder and version, the file system and `claude`, so
+// that it can start before Electron is ready and needs nothing an open
+// instance of the app holds. `find` stands in for findClaude in tests.
+export async function agentSetupSwitch({ find = findClaude } = {}) {
+  const result = switchResult()
+  let error = null
+  try {
+    await installPlugin()
+  } catch (err) {
+    error = `The plugin could not be written to ${marketFolder()}: ${err.message.split('\n')[0]}`
+  }
+  const before = await currentState({ find })
+  Object.assign(result, { pluginBefore: before.plugin.installedVersion, pluginAfter: before.plugin.installedVersion, state: before.plugin.installed, disabled: before.plugin.disabled, marketplace: before.marketplace.state, action: before.action })
+  if (!error && before.action) {
+    if (!before.claude) error = "Claude Code's claude command was not found"
+    else {
+      const run = await runCommands(before.claude.path, commandPlan(before.action, before.folder, before.marketplace.state, { disabled: before.plugin.disabled }))
+      result.commands = run.commands
+      if (!run.ok) error = `claude ${run.commands.at(-1).args} failed: ${run.commands.at(-1).error}`
+    }
+  }
+  const after = before.action && result.commands.length ? await currentState({ find }) : before
+  result.pluginAfter = after.plugin.installedVersion
+  result.ok = !error && isCurrent(after.plugin.installed, after.marketplace.state)
+  if (!result.ok) result.error = error ?? `The plugin is not current: ${after.plugin.installed}, marketplace ${after.marketplace.state}`
+  return { line: JSON.stringify(result), code: result.ok ? 0 : 1 }
+}
+
+// The switch's line with nothing yet known; also the line printed when the
+// switch fails unexpectedly.
+export const switchResult = (error) => ({ app: MARKET, appVersion: app.getVersion(), pluginBefore: null, pluginAfter: null, state: null, disabled: false, marketplace: null, action: null, commands: [], ok: false, ...(error ? { error } : {}) })
 
 const fromWindow = (e) => {
   if (!win || win.isDestroyed() || e.sender !== win.webContents) throw new Error('not from the Agent Set-up window')

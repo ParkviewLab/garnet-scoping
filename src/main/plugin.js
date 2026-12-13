@@ -40,11 +40,21 @@ async function put(file, data, mode = 0o644) {
     if (((await stat(file)).mode & 0o777) !== mode) await chmod(file, mode)
     return
   }
-  await mkdir(dirname(file), { recursive: true })
   const tmp = `${file}.tmp-${process.pid}`
-  await writeFile(tmp, data, { mode })
-  await chmod(tmp, mode)
-  await rename(tmp, file)
+  // Another process writing the same folder (the open app beside a run of
+  // --agent-setup) may remove an empty folder between the two steps; then
+  // they are tried once more.
+  for (let tries = 2; ; tries--) {
+    try {
+      await mkdir(dirname(file), { recursive: true })
+      await writeFile(tmp, data, { mode })
+      await chmod(tmp, mode)
+      await rename(tmp, file)
+      return
+    } catch (err) {
+      if (err.code !== 'ENOENT' || tries <= 1) throw err
+    }
+  }
 }
 
 // Removes the folders under `dir` that hold nothing, deepest first; `dir` itself stays.
@@ -68,7 +78,8 @@ export async function writeMarketplace(from, version, to) {
     if (f === join('.claude-plugin', 'plugin.json')) data = JSON.stringify({ ...JSON.parse(data), version }, null, 2) + '\n'
     await put(join(plugin, f), data, (await stat(join(from, f))).mode & 0o777)
   }
-  for (const f of await filesUnder(plugin).catch(() => [])) if (!shipped.includes(f)) await rm(join(plugin, f), { force: true })
+  // Another process's file in the making (put's temporary name) is not stale.
+  for (const f of await filesUnder(plugin).catch(() => [])) if (!shipped.includes(f) && !/\.tmp-\d+$/.test(f)) await rm(join(plugin, f), { force: true })
   await pruneEmpty(plugin)
   const market = { name: MARKET, owner: { name: 'garnet-scoping' }, plugins: [{ name: PLUGIN, source: `./${PLUGIN}`, description: 'garnet-scoping inside Claude Code: the signal watcher, the Desk tool and the rules', version }] }
   await put(join(to, '.claude-plugin', 'marketplace.json'), JSON.stringify(market, null, 2) + '\n')
@@ -197,24 +208,39 @@ export function commandTexts(folder, home) {
 
 // What the Install or Update button does for a state: the plugin is installed
 // when it is missing and updated when it is older; an installation at the
-// right version that comes from another folder is moved to this one, so that
+// right version that comes from another folder, or from a marketplace Claude
+// Code no longer lists, is moved to this one, so that
 // later updates come from the app's own copy. Otherwise there is nothing to
 // run: one newer than the app's is left. `state` is pluginStatus's
 // `installed`: a plugin that is turned off is updated too, and stays off.
 export const actionFor = (state, marketplace) =>
-  state === 'missing' ? 'install' : state === 'version' || (state === 'ok' && marketplace === 'elsewhere') ? 'update' : null
+  state === 'missing' ? 'install' : state === 'version' || (state === 'ok' && marketplace !== 'same') ? 'update' : null
 
 // Runs `claude` with each argument list in turn, without a shell, stopping at
-// the first that fails. `output` is what they printed, each under its command.
+// the first that fails. `output` is what they printed, each under its command;
+// `commands` gives each command run, its arguments as one string, whether it
+// succeeded, and for the one that failed the first line of its error output.
 export async function runCommands(claude, lists, { runCommand = run, env = process.env } = {}) {
   // A `claude` that is a script finds its interpreter on PATH, which a GUI app's lacks.
   const path = [dirname(claude), env.PATH, '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].filter(Boolean).join(delimiter)
   let output = ''
+  const commands = []
   for (const args of lists) {
     const { err, stdout, stderr } = await runCommand(claude, args, { env: { ...env, PATH: path }, timeout: 120000, maxBuffer: 4 * 1024 * 1024 })
     output += `$ claude ${args.join(' ')}\n${stdout}${stderr}`
     if (!output.endsWith('\n')) output += '\n'
-    if (err) return { ok: false, output: output + `Failed: ${err.message.split('\n')[0]}\n` }
+    if (err) {
+      const error = stderr.split('\n').map((l) => l.trim()).find(Boolean) || err.message.split('\n')[0]
+      commands.push({ args: args.join(' '), ok: false, error })
+      return { ok: false, output: output + `Failed: ${err.message.split('\n')[0]}\n`, commands }
+    }
+    commands.push({ args: args.join(' '), ok: true })
   }
-  return { ok: true, output }
+  return { ok: true, output, commands }
 }
+
+// Whether the plugin is current, as the `--agent-setup` switch reports it
+// (P5): installed for the user at the app's version from this folder, or at a
+// newer version from any folder, turned on or off. Pieces of the installation
+// before the plugin do not count against it.
+export const isCurrent = (installed, marketplace) => installed === 'newer' || (installed === 'ok' && marketplace === 'same')
