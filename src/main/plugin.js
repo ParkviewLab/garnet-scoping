@@ -78,8 +78,13 @@ export async function writeMarketplace(from, version, to) {
     if (f === join('.claude-plugin', 'plugin.json')) data = JSON.stringify({ ...JSON.parse(data), version }, null, 2) + '\n'
     await put(join(plugin, f), data, (await stat(join(from, f))).mode & 0o777)
   }
-  // Another process's file in the making (put's temporary name) is not stale.
-  for (const f of await filesUnder(plugin).catch(() => [])) if (!shipped.includes(f) && !/\.tmp-\d+$/.test(f)) await rm(join(plugin, f), { force: true })
+  // Another process's file in the making (put's temporary name, under a
+  // minute old) is left; one older is left over from a write that stopped.
+  for (const f of await filesUnder(plugin).catch(() => [])) {
+    if (shipped.includes(f)) continue
+    if (/\.tmp-\d+$/.test(f) && Date.now() - ((await stat(join(plugin, f)).catch(() => null))?.mtimeMs ?? 0) < 60000) continue
+    await rm(join(plugin, f), { force: true })
+  }
   await pruneEmpty(plugin)
   const market = { name: MARKET, owner: { name: 'garnet-scoping' }, plugins: [{ name: PLUGIN, source: `./${PLUGIN}`, description: 'garnet-scoping inside Claude Code: the signal watcher, the Desk tool and the rules', version }] }
   await put(join(to, '.claude-plugin', 'marketplace.json'), JSON.stringify(market, null, 2) + '\n')
