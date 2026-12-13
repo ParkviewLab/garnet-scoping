@@ -4,6 +4,20 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+## [v1.1.0] - 2026-12-12
+
+### Highlights
+
+The app's Claude Code plugin marketplace is now written to the application's own user-data folder rather than `~/.garnet-scoping/claude-plugin`; the old folder is left in place so installations that have not yet moved keep working. Help now offers Agent Set-up…, replacing Set-up Info, which locates `claude`, reads whether the plugin is missing, disabled, older, newer or installed from another folder, and offers Install or Update that run Claude Code's own `claude plugin` commands and show their output, alongside the equivalent commands for running by hand. Session window notices and hints, the manual (lessons 25 and 26 and What's This), the README and the downloads page have been updated to match, and runs from source now use a separate `garnet-scoping-dev` data folder.
+
+### Features
+
+- Agent Set-up installs the plugin from <userData>/claude-plugin (P5) (#134)
+
+### Docs
+
+- Add the Agent's Unanswered Questions panel (#133)
+
 ## [v1.0.2] - 2026-12-10
 
 ### Highlights
