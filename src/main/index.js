@@ -11,6 +11,7 @@ import { join, resolve, sep, isAbsolute } from 'node:path'
 import { homedir } from 'node:os'
 import { watch, existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
+import { spawnSync } from 'node:child_process'
 import { listSessions } from './transcript/sessions.js'
 import { listMemory } from './transcript/memory.js'
 import { follow } from './follower.js'
@@ -39,12 +40,26 @@ if (!app.isPackaged) app.setPath('userData', join(app.getPath('appData'), `${app
 // window start-up runs, so that a run beside an open instance shares with it
 // only the plugin's folder, whose files are written atomically, and the data
 // folder's Chromium state file.
+// On Linux it must run Chromium without a display (ozone's headless
+// platform), so that it works where there is none, as over SSH: otherwise
+// Chromium stops before the work is done ("Missing X server or $DISPLAY").
+// The platform is chosen from the command line before this script can change
+// it (app.commandLine.appendSwitch is too late; tried on a packaged build), so
+// the app runs itself again with the option, waits, and exits as that run did;
+// the wait blocks Chromium's start-up here.
+// A failure the switch did not foresee still prints a line and exits 1.
 const AGENT_SETUP = process.argv.includes('--agent-setup')
-if (AGENT_SETUP) {
+const HEADLESS = '--ozone-platform=headless'
+if (AGENT_SETUP && process.platform === 'linux' && !process.argv.includes(HEADLESS)) {
+  const run = spawnSync(process.execPath, [...process.argv.slice(1), HEADLESS], { stdio: 'inherit' })
+  process.exit(run.status ?? 1)
+} else if (AGENT_SETUP) {
   app.dock?.hide()
-  agentSetupSwitch()
-    .catch((err) => ({ line: JSON.stringify(switchResult(String(err?.message ?? err).split('\n')[0])), code: 1 }))
-    .then(({ line, code }) => process.stdout.write(line + '\n', () => app.exit(code)))
+  const fail = (err) => ({ line: JSON.stringify(switchResult(String(err?.message ?? err).split('\n')[0])), code: 1 })
+  const finish = ({ line, code }) => process.stdout.write(line + '\n', () => app.exit(code))
+  process.stdout.on('error', () => app.exit(1))
+  process.on('uncaughtException', (err) => finish(fail(err)))
+  agentSetupSwitch().catch(fail).then(finish)
 }
 
 const CLAUDE = join(homedir(), '.claude')
