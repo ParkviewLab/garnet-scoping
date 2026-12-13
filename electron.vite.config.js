@@ -9,7 +9,9 @@ import { defineConfig } from 'electron-vite'
 
 export default defineConfig({
   main: { build: { externalizeDeps: false } },
-  preload: { build: { externalizeDeps: false } },
+  // Two preloads: the app's windows', and the Agent Set-up window's (P5),
+  // which exposes less.
+  preload: { build: { externalizeDeps: false, rollupOptions: { input: { index: resolve('src/preload/index.js'), agentSetup: resolve('src/preload/agentSetup.js') } } } },
   renderer: {
     build: {
       rollupOptions: {

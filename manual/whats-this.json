@@ -96,8 +96,8 @@
       "Your signals reach sessions through the plugin; this tells you when it needs installing or updating."
     ],
     "open-setup": [
-      "Open Set-up Info",
-      "Opens the window with the commands that install and update the garnet-scoping plugin.",
+      "Open Agent Set-up",
+      "Opens the window that installs and updates the garnet-scoping plugin, and lists its commands.",
       "Use it to set up Claude Code for garnet-scoping, or to bring the plugin level with the app after an update."
     ],
     "back-summary": [

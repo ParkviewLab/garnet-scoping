@@ -348,7 +348,7 @@ function markable(node, row, onClick = null, extra = []) {
   if (aside) {
     const box = ui(el('div', 'aside-answer'), 'aside-answer')
     box.append(el('div', 'aside-q', `Aside: ${aside.question}`))
-    if (!aside.answeredAt) box.append(el('div', 'muted small', Date.now() - Date.parse(aside.at) > 30_000 ? 'No answer yet. Answers come from the garnet-scoping plugin inside Claude Code: is it installed (Set-up Info)?' : 'Asking a copy of the session…'))
+    if (!aside.answeredAt) box.append(el('div', 'muted small', Date.now() - Date.parse(aside.at) > 30_000 ? 'No answer yet. Answers come from the garnet-scoping plugin inside Claude Code: is it installed (Agent Set-up)?' : 'Asking a copy of the session…'))
     else if (aside.answer) {
       box.append(el('div', null, aside.answer), el('div', 'muted small', 'Answered by a copy of the session, with no tools: it can explain, not check. The agent was not interrupted.'))
       const ask = ui(el('button', 'aside-escalate', 'Ask the agent instead'), 'aside-escalate')
@@ -357,7 +357,7 @@ function markable(node, row, onClick = null, extra = []) {
       box.append(ask)
       const aloud = readAloudEl(aside.answer)
       if (aloud) box.append(aloud)
-    } else box.append(el('div', 'muted small', aside.error ?? 'No answer. Is the garnet-scoping plugin installed in Claude Code (Set-up Info)?'))
+    } else box.append(el('div', 'muted small', aside.error ?? 'No answer. Is the garnet-scoping plugin installed in Claude Code (Agent Set-up)?'))
     node.append(box)
   }
   return node
@@ -1045,7 +1045,7 @@ function showDelivery(d) {
   const count = waiting ? ` (${waiting} waiting)` : ''
   warn.textContent = working
     ? `Signals reach the agent when its turn ends${count}.`
-    : `No watcher is running for this session, so your signals are not reaching it${count}. The watcher starts again at the end of the agent's next turn; if it never does, open Set-up Info from the app's menu.`
+    : `No watcher is running for this session, so your signals are not reaching it${count}. The watcher starts again at the end of the agent's next turn; if it never does, open Agent Set-up from the Help menu.`
   renderDiscuss()
 }
 // The garnet-scoping plugin in Claude Code is missing, off, of another
@@ -1059,19 +1059,19 @@ const checkPlugin = () => window.garnet.setup.check().then((r) => {
     box.replaceChildren()
     return
   }
-  const open = ui(el('button', null, 'Open Set-up Info'), 'open-setup')
+  const open = ui(el('button', null, 'Open Agent Set-up'), 'open-setup')
   open.type = 'button'
   open.addEventListener('click', () => window.garnet.setup.open())
   const what = {
     missing: "The garnet-scoping plugin is not installed in Claude Code, so your signals do not reach sessions.",
     disabled: 'The garnet-scoping plugin is turned off in Claude Code, so your signals do not reach sessions.',
-    version: `The garnet-scoping plugin in Claude Code is version ${r.installedVersion}; this app is ${r.version}. Update it with the commands in Set-up Info.`,
+    version: `The garnet-scoping plugin in Claude Code is version ${r.installedVersion}; this app is ${r.version}. Update it in Agent Set-up.`,
   }[r.state]
   const left = r.earlier?.join('; ')
-  let text = [what, left ? `The earlier installation is still there (${left}), which runs a second watcher; Set-up Info has the text that removes it.` : ''].filter(Boolean).join(' ')
+  let text = [what, left ? `The earlier installation is still there (${left}), which runs a second watcher; Agent Set-up has the text that removes it.` : ''].filter(Boolean).join(' ')
   // Only the earlier installation: signals still arrive, from files this app
   // no longer updates.
-  if (r.state === 'missing' && left) text = `garnet-scoping now goes into Claude Code as a plugin. The earlier installation (${left}) still delivers your signals but is no longer updated: install the plugin and remove it, as Set-up Info says.`
+  if (r.state === 'missing' && left) text = `garnet-scoping now goes into Claude Code as a plugin. The earlier installation (${left}) still delivers your signals but is no longer updated: install the plugin and remove it, as Agent Set-up says.`
   box.replaceChildren(el('span', null, `${text} `), open)
   box.hidden = false
 })
