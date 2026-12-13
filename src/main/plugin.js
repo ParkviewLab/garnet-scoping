@@ -205,16 +205,30 @@ export const actionFor = (state, marketplace) =>
   state === 'missing' ? 'install' : state === 'version' || (state === 'ok' && marketplace === 'elsewhere') ? 'update' : null
 
 // Runs `claude` with each argument list in turn, without a shell, stopping at
-// the first that fails. `output` is what they printed, each under its command.
+// the first that fails. `output` is what they printed, each under its command;
+// `commands` gives each command run, its arguments as one string, whether it
+// succeeded, and for the one that failed the first line of its error output.
 export async function runCommands(claude, lists, { runCommand = run, env = process.env } = {}) {
   // A `claude` that is a script finds its interpreter on PATH, which a GUI app's lacks.
   const path = [dirname(claude), env.PATH, '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].filter(Boolean).join(delimiter)
   let output = ''
+  const commands = []
   for (const args of lists) {
     const { err, stdout, stderr } = await runCommand(claude, args, { env: { ...env, PATH: path }, timeout: 120000, maxBuffer: 4 * 1024 * 1024 })
     output += `$ claude ${args.join(' ')}\n${stdout}${stderr}`
     if (!output.endsWith('\n')) output += '\n'
-    if (err) return { ok: false, output: output + `Failed: ${err.message.split('\n')[0]}\n` }
+    if (err) {
+      const error = stderr.split('\n').map((l) => l.trim()).find(Boolean) || err.message.split('\n')[0]
+      commands.push({ args: args.join(' '), ok: false, error })
+      return { ok: false, output: output + `Failed: ${err.message.split('\n')[0]}\n`, commands }
+    }
+    commands.push({ args: args.join(' '), ok: true })
   }
-  return { ok: true, output }
+  return { ok: true, output, commands }
 }
+
+// Whether the plugin is current, as the `--agent-setup` switch reports it
+// (P5): installed for the user at the app's version from this folder, or at a
+// newer version from any folder, turned on or off. Pieces of the installation
+// before the plugin do not count against it.
+export const isCurrent = (installed, marketplace) => installed === 'newer' || (installed === 'ok' && marketplace === 'same')

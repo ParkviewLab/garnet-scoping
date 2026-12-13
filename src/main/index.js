@@ -18,7 +18,7 @@ import { openBoard } from './board.js'
 import { openAboutWindow, openLicensesWindow } from './about.js'
 import { loadSettings, saveSettings, clean } from './settings.js'
 import { createSpeech, transitions } from './speech.js'
-import { openAgentSetup, installChannel, installPlugin, checkPlugin, registerAgentIpc } from './agentSetup.js'
+import { openAgentSetup, installChannel, installPlugin, checkPlugin, registerAgentIpc, agentSetupSwitch } from './agentSetup.js'
 import { watchLive } from './live/index.js'
 import { pendingFromTail, sessionState, waitingCount } from './live/state.js'
 import { readEdge, readFrom } from './transcript/reader.js'
@@ -32,6 +32,19 @@ import { DEMO_ID, listLessons, prepareDemo, agentStep, demoList, demoState } fro
 // never writes the installed app's settings or plugin copy. Set before
 // anything reads the folder.
 if (!app.isPackaged) app.setPath('userData', join(app.getPath('appData'), `${app.getName()}-dev`))
+
+// Run with --agent-setup (P5), the app installs or updates its Claude Code
+// plugin as Agent Set-up's button does, prints one line of JSON and exits,
+// without a window. The work is done before Electron is ready, so that a run
+// beside an open instance shares nothing with it but the plugin's folder,
+// which is written atomically.
+const AGENT_SETUP = process.argv.includes('--agent-setup')
+if (AGENT_SETUP) {
+  app.dock?.hide()
+  agentSetupSwitch()
+    .catch((err) => ({ line: JSON.stringify({ app: 'garnet-scoping', appVersion: app.getVersion(), ok: false, error: String(err?.message ?? err).split('\n')[0] }), code: 1 }))
+    .then(({ line, code }) => process.stdout.write(line + '\n', () => app.exit(code)))
+}
 
 const CLAUDE = join(homedir(), '.claude')
 const PROJECTS = join(CLAUDE, 'projects')
@@ -450,7 +463,7 @@ function buildMenu() {
   )
 }
 
-app.whenReady().then(() => {
+if (!AGENT_SETUP) app.whenReady().then(() => {
   settingsFile = join(app.getPath('userData'), 'settings.json')
   settings = loadSettings(settingsFile)
   installChannel().catch(() => {})

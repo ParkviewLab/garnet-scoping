@@ -27,7 +27,7 @@ vi.mock('electron', () => ({
   shell: {},
 }))
 
-const { installPlugin, currentState, performInstall, checkPlugin } = await import('../src/main/agentSetup.js')
+const { installPlugin, currentState, performInstall, checkPlugin, agentSetupSwitch } = await import('../src/main/agentSetup.js')
 const { PLUGIN_ID } = await import('../src/main/plugin.js')
 const version = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).version
 
@@ -171,5 +171,124 @@ describe('Agent Set-up', () => {
     // which shows that the check above would have caught a run made anywhere else.
     await performInstall()
     expect(Object.keys(await treeOf(config))).toContain(join(config, 'touched'))
+  })
+})
+
+describe('the --agent-setup switch (P5)', () => {
+  let home, config, log, claude, folder, saved
+  const settle = async ({ installed, marketplace, off } = {}) => {
+    await mkdir(join(config, 'plugins'), { recursive: true })
+    if (installed) await writeFile(join(config, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { [PLUGIN_ID]: [{ scope: 'user', version: installed }] } }))
+    if (marketplace) await writeFile(join(config, 'plugins', 'known_marketplaces.json'), JSON.stringify({ 'garnet-scoping': { source: { source: 'directory', path: marketplace } } }))
+    if (off) await writeFile(join(config, 'settings.json'), JSON.stringify({ enabledPlugins: { [PLUGIN_ID]: false } }))
+  }
+  const ran = async () => (await readFile(log, 'utf8').catch(() => '')).split('\n').filter(Boolean)
+  // A stand-in claude that records what Claude Code would after `install`
+  // and `update`: the plugin at the app's version, from the folder.
+  const working = () =>
+    writeFile(
+      claude,
+      `#!/bin/sh\necho "$@" >> "${log}"\ncase "$2" in install|update) mkdir -p "${config}/plugins"; printf '%s' '{"plugins":{"${PLUGIN_ID}":[{"scope":"user","version":"${version}"}]}}' > "${config}/plugins/installed_plugins.json"; printf '%s' '{"garnet-scoping":{"source":{"source":"directory","path":"${folder}"}}}' > "${config}/plugins/known_marketplaces.json";; esac\n`,
+    )
+  const result = async () => {
+    const { line, code } = await agentSetupSwitch()
+    expect(line).not.toContain('\n')
+    return { ...JSON.parse(line), code }
+  }
+
+  beforeEach(async () => {
+    home = await mkdtemp(join(tmpdir(), 'garnet-switch-'))
+    config = join(home, '.claude')
+    log = join(home, 'claude.log')
+    fake.userData = join(home, 'data')
+    folder = join(fake.userData, 'claude-plugin')
+    await mkdir(config, { recursive: true })
+    await mkdir(join(home, '.local', 'bin'), { recursive: true })
+    claude = join(home, '.local', 'bin', 'claude')
+    await writeFile(claude, `#!/bin/sh\necho "$@" >> "${log}"\n`)
+    await chmod(claude, 0o755)
+    saved = { HOME: process.env.HOME, PATH: process.env.PATH, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR }
+    process.env.HOME = home
+    process.env.PATH = '/usr/bin:/bin'
+    process.env.CLAUDE_CONFIG_DIR = config
+  })
+  afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) v === undefined ? delete process.env[k] : (process.env[k] = v)
+  })
+
+  it('installs a missing plugin, writing its folder first, and exits 0', async () => {
+    await working()
+    const r = await result()
+    expect(r).toEqual({
+      app: 'garnet-scoping',
+      appVersion: version,
+      pluginBefore: null,
+      pluginAfter: version,
+      state: 'missing',
+      disabled: false,
+      marketplace: 'absent',
+      action: 'install',
+      commands: [
+        { args: `plugin marketplace add ${folder}`, ok: true },
+        { args: 'plugin install garnet-scoping@garnet-scoping', ok: true },
+      ],
+      ok: true,
+      code: 0,
+    })
+    expect((await stat(join(folder, '.claude-plugin', 'marketplace.json'))).isFile()).toBe(true)
+  })
+
+  it('updates an older plugin from the folder', async () => {
+    await working()
+    await settle({ installed: '0.0.1', marketplace: folder })
+    const r = await result()
+    expect(r).toMatchObject({ pluginBefore: '0.0.1', pluginAfter: version, state: 'version', marketplace: 'same', action: 'update', ok: true, code: 0 })
+    expect(await ran()).toEqual(['plugin marketplace update garnet-scoping', 'plugin update garnet-scoping@garnet-scoping'])
+  })
+
+  it('moves a plugin that is turned off and keeps it off', async () => {
+    await working()
+    await settle({ installed: '0.0.1', marketplace: '/old/place', off: true })
+    const r = await result()
+    expect(r).toMatchObject({ state: 'version', disabled: true, marketplace: 'elsewhere', action: 'update', ok: true, code: 0 })
+    expect(r.commands.map((c) => c.args)).toEqual(['plugin marketplace remove garnet-scoping', `plugin marketplace add ${folder}`, 'plugin install garnet-scoping@garnet-scoping', 'plugin disable garnet-scoping@garnet-scoping'])
+  })
+
+  it('runs nothing and exits 0 where the plugin is current, even without claude, and with earlier pieces left', async () => {
+    await rm(claude)
+    await settle({ installed: version, marketplace: folder })
+    await mkdir(join(config, 'mods', 'garnet-board'), { recursive: true })
+    const r = await result()
+    expect(r).toMatchObject({ pluginBefore: version, pluginAfter: version, state: 'ok', marketplace: 'same', action: null, commands: [], ok: true, code: 0 })
+    expect(r.error).toBeUndefined()
+  })
+
+  it('leaves a newer plugin from anywhere, and exits 0', async () => {
+    await settle({ installed: '999.0.0', marketplace: '/old/place' })
+    const r = await result()
+    expect(r).toMatchObject({ state: 'newer', marketplace: 'elsewhere', action: null, commands: [], ok: true, code: 0 })
+    expect(await ran()).toEqual([])
+  })
+
+  it('exits 1 with an error where claude is not found', async () => {
+    await rm(claude)
+    const r = await result()
+    expect(r).toMatchObject({ state: 'missing', action: 'install', commands: [], ok: false, error: "Claude Code's claude command was not found", code: 1 })
+  })
+
+  it('exits 1 at the first command that fails, giving its error', async () => {
+    await writeFile(claude, `#!/bin/sh\necho "$@" >> "${log}"\necho "Marketplace not reachable" >&2\nexit 1\n`)
+    const r = await result()
+    expect(r.commands).toEqual([{ args: `plugin marketplace add ${folder}`, ok: false, error: 'Marketplace not reachable' }])
+    expect(r).toMatchObject({ ok: false, code: 1 })
+    expect(r.error).toContain('Marketplace not reachable')
+    expect(await ran()).toHaveLength(1)
+  })
+
+  it('exits 1 where the commands succeed but the plugin is still not current', async () => {
+    const r = await result() // the stand-in records nothing
+    expect(r.commands.every((c) => c.ok)).toBe(true)
+    expect(r).toMatchObject({ pluginAfter: null, ok: false, code: 1 })
+    expect(r.error).toMatch(/not current/)
   })
 })
