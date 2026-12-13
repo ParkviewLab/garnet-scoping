@@ -4,6 +4,16 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+## [v1.2.0] - 2026-12-13
+
+### Highlights
+
+This release adds an `--agent-setup` command-line switch that installs or updates the Claude Code plugin without opening a window, running the same code as the Install or Update button under Help > Agent Set-up…. It writes the plugin folder, runs only the commands needed, prints a single line of JSON describing the before and after state and each command run, and exits 0 when the plugin ends up current or 1 when it does not. It takes no single-instance lock, so it can run alongside an already-open instance, and it hides the Dock icon on macOS.
+
+### Features
+
+- Add the --agent-setup switch to install or update the plugin without a window (#136)
+
 ## [v1.1.0] - 2026-12-12
 
 ### Highlights
