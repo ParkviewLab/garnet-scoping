@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
 import { mkdtemp, mkdir, writeFile, readFile, readdir } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { writeMarketplace, pluginStatus, marketplaceStatus, claudeConfigDir, findClaude, commandPlan, commandTexts, actionFor, runCommands, isCurrent, PLUGIN_ID } from '../src/main/plugin.js'
 import { stat } from 'node:fs/promises'
@@ -34,6 +34,16 @@ describe('writeMarketplace', () => {
     await writeFile(join(to, 'garnet-scoping', 'hooks', 'garnet-rewake.sh.tmp-99999'), 'x')
     await writeMarketplace(shipped, '1.0.0', to)
     expect(await readdir(join(to, 'garnet-scoping', 'hooks'))).toContain('garnet-rewake.sh.tmp-99999')
+  })
+  it('removes a temporary file left over from a write that stopped', async () => {
+    const to = await tmp()
+    const left = join(to, 'garnet-scoping', 'hooks', 'garnet-rewake.sh.tmp-99998')
+    await mkdir(dirname(left), { recursive: true })
+    await writeFile(left, 'x')
+    const { utimes } = await import('node:fs/promises')
+    await utimes(left, new Date(Date.now() - 120000), new Date(Date.now() - 120000))
+    await writeMarketplace(shipped, '1.0.0', to)
+    expect(await readdir(dirname(left))).not.toContain('garnet-rewake.sh.tmp-99998')
   })
   it('keeps each shipped file\'s mode, so that the hook scripts stay executable', async () => {
     const to = await tmp()
