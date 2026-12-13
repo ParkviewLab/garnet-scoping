@@ -4,6 +4,16 @@ All notable changes to this project are recorded here.
 
 ## [Unreleased]
 
+## [v1.2.1] - 2026-12-13
+
+### Highlights
+
+`--agent-setup` now works on Linux machines with no display, such as over SSH, where it previously aborted with a Chromium "Missing X server or $DISPLAY" error; macOS behaviour is unchanged. In switch mode, an uncaught exception or a stdout error now prints a line and exits 1 rather than leaving the run hanging. Cleanup of the plugin folder also removes stale `.tmp-<pid>` files older than a minute, which were previously kept indefinitely and copied into Claude Code's plugin cache.
+
+### Bug fixes
+
+- Run --agent-setup on Linux without a display (#138)
+
 ## [v1.2.0] - 2026-12-13
 
 ### Highlights
