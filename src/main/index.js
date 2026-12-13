@@ -51,12 +51,20 @@ if (!app.isPackaged) app.setPath('userData', join(app.getPath('appData'), `${app
 const AGENT_SETUP = process.argv.includes('--agent-setup')
 const HEADLESS = '--ozone-platform=headless'
 if (AGENT_SETUP && process.platform === 'linux' && !process.argv.includes(HEADLESS)) {
-  const run = spawnSync(process.execPath, [...process.argv.slice(1), HEADLESS], { stdio: 'inherit' })
+  // The option goes first, before any `--` that would make it an argument.
+  const run = spawnSync(process.execPath, [HEADLESS, ...process.argv.slice(1)], { stdio: 'inherit' })
+  // A run that never started, or was stopped by a signal, printed no line.
+  if (run.status === null) process.stdout.write(JSON.stringify(switchResult(run.error ? run.error.message : `stopped by ${run.signal}`)) + '\n')
   process.exit(run.status ?? 1)
 } else if (AGENT_SETUP) {
   app.dock?.hide()
   const fail = (err) => ({ line: JSON.stringify(switchResult(String(err?.message ?? err).split('\n')[0])), code: 1 })
-  const finish = ({ line, code }) => process.stdout.write(line + '\n', () => app.exit(code))
+  let done = false // one line only, whatever finishes first
+  const finish = ({ line, code }) => {
+    if (done) return
+    done = true
+    process.stdout.write(line + '\n', (err) => app.exit(err ? 1 : code))
+  }
   process.stdout.on('error', () => app.exit(1))
   process.on('uncaughtException', (err) => finish(fail(err)))
   agentSetupSwitch().catch(fail).then(finish)
