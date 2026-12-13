@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { mkdtemp, mkdir, writeFile, readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { writeMarketplace, pluginStatus, marketplaceStatus, claudeConfigDir, findClaude, commandPlan, commandTexts, actionFor, runCommands, PLUGIN_ID } from '../src/main/plugin.js'
+import { writeMarketplace, pluginStatus, marketplaceStatus, claudeConfigDir, findClaude, commandPlan, commandTexts, actionFor, runCommands, isCurrent, PLUGIN_ID } from '../src/main/plugin.js'
 import { stat } from 'node:fs/promises'
 
 const shipped = join(__dirname, '..', 'setup', 'garnet-scoping')
@@ -27,6 +27,13 @@ describe('writeMarketplace', () => {
     const left = await readdir(join(to, 'garnet-scoping', 'hooks'))
     expect(left).not.toContain('old.sh')
     expect(left.some((f) => f.includes('.tmp-'))).toBe(false)
+  })
+  it('leaves another process\'s file in the making alone', async () => {
+    const to = await tmp()
+    await mkdir(join(to, 'garnet-scoping', 'hooks'), { recursive: true })
+    await writeFile(join(to, 'garnet-scoping', 'hooks', 'garnet-rewake.sh.tmp-99999'), 'x')
+    await writeMarketplace(shipped, '1.0.0', to)
+    expect(await readdir(join(to, 'garnet-scoping', 'hooks'))).toContain('garnet-rewake.sh.tmp-99999')
   })
   it('keeps each shipped file\'s mode, so that the hook scripts stay executable', async () => {
     const to = await tmp()
@@ -154,6 +161,7 @@ describe('the commands', () => {
     expect(actionFor('version', 'same')).toBe('update')
     expect(actionFor('ok', 'elsewhere')).toBe('update')
     expect(actionFor('ok', 'same')).toBeNull()
+    expect(actionFor('ok', 'absent')).toBe('update')
     expect(actionFor('disabled', 'elsewhere')).toBeNull()
     expect(actionFor('newer', 'elsewhere')).toBeNull()
   })
@@ -171,6 +179,14 @@ describe('runCommands', () => {
     expect(calls).toHaveLength(2)
     expect(calls[0].opts.env.PATH.split(':')[0]).toBe('/x/bin')
     expect(r.output).toBe('$ claude plugin marketplace add /f\nok\n$ claude plugin install garnet-scoping@garnet-scoping\nno\nFailed: boom\n')
+    expect(r.commands).toEqual([
+      { args: 'plugin marketplace add /f', ok: true },
+      { args: 'plugin install garnet-scoping@garnet-scoping', ok: false, error: 'no' },
+    ])
+  })
+  it('gives the error message where the command printed no error output', async () => {
+    const r = await runCommands('/x/claude', [['x']], { runCommand: async () => ({ err: new Error('spawn ENOENT\nmore'), stdout: '', stderr: '  \n' }), env: {} })
+    expect(r.commands).toEqual([{ args: 'x', ok: false, error: 'spawn ENOENT' }])
   })
   it('closes the command\'s standard input, so that a prompt cannot hang it', async () => {
     const d = await tmp()
@@ -181,5 +197,16 @@ describe('runCommands', () => {
     const r = await runCommands(script, [['x']])
     expect(r.ok).toBe(true)
     expect(r.output).toContain('read: ')
+  })
+})
+
+describe('isCurrent', () => {
+  it('is current at the app\'s version from this folder, or newer from anywhere', () => {
+    expect(isCurrent('ok', 'same')).toBe(true)
+    expect(isCurrent('newer', 'elsewhere')).toBe(true)
+    expect(isCurrent('newer', 'absent')).toBe(true)
+    expect(isCurrent('ok', 'elsewhere')).toBe(false)
+    expect(isCurrent('version', 'same')).toBe(false)
+    expect(isCurrent('missing', 'absent')).toBe(false)
   })
 })
