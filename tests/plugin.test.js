@@ -28,6 +28,13 @@ describe('writeMarketplace', () => {
     expect(left).not.toContain('old.sh')
     expect(left.some((f) => f.includes('.tmp-'))).toBe(false)
   })
+  it('leaves another process\'s file in the making alone', async () => {
+    const to = await tmp()
+    await mkdir(join(to, 'garnet-scoping', 'hooks'), { recursive: true })
+    await writeFile(join(to, 'garnet-scoping', 'hooks', 'garnet-rewake.sh.tmp-99999'), 'x')
+    await writeMarketplace(shipped, '1.0.0', to)
+    expect(await readdir(join(to, 'garnet-scoping', 'hooks'))).toContain('garnet-rewake.sh.tmp-99999')
+  })
   it('keeps each shipped file\'s mode, so that the hook scripts stay executable', async () => {
     const to = await tmp()
     await writeMarketplace(shipped, '1.0.0', to)
@@ -154,6 +161,7 @@ describe('the commands', () => {
     expect(actionFor('version', 'same')).toBe('update')
     expect(actionFor('ok', 'elsewhere')).toBe('update')
     expect(actionFor('ok', 'same')).toBeNull()
+    expect(actionFor('ok', 'absent')).toBe('update')
     expect(actionFor('disabled', 'elsewhere')).toBeNull()
     expect(actionFor('newer', 'elsewhere')).toBeNull()
   })

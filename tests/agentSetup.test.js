@@ -188,10 +188,13 @@ describe('the --agent-setup switch (P5)', () => {
   const working = () =>
     writeFile(
       claude,
-      `#!/bin/sh\necho "$@" >> "${log}"\ncase "$2" in install|update) mkdir -p "${config}/plugins"; printf '%s' '{"plugins":{"${PLUGIN_ID}":[{"scope":"user","version":"${version}"}]}}' > "${config}/plugins/installed_plugins.json"; printf '%s' '{"garnet-scoping":{"source":{"source":"directory","path":"${folder}"}}}' > "${config}/plugins/known_marketplaces.json";; esac\n`,
+      `#!/bin/sh\necho "$@" >> "${log}"\n[ "$3" = add ] && { [ -f "$4/.claude-plugin/marketplace.json" ] || exit 3; }\ncase "$2" in install|update) mkdir -p "${config}/plugins"; printf '%s' '{"plugins":{"${PLUGIN_ID}":[{"scope":"user","version":"${version}"}]}}' > "${config}/plugins/installed_plugins.json"; printf '%s' '{"garnet-scoping":{"source":{"source":"directory","path":"${folder}"}}}' > "${config}/plugins/known_marketplaces.json";; esac\n`,
     )
+  // findClaude also looks in /opt/homebrew/bin and /usr/local/bin whatever
+  // PATH says, so the switch is given a finder that sees only the temporary home.
+  const find = async () => ((await stat(claude).catch(() => null)) ? claude : null)
   const result = async () => {
-    const { line, code } = await agentSetupSwitch()
+    const { line, code } = await agentSetupSwitch({ find })
     expect(line).not.toContain('\n')
     return { ...JSON.parse(line), code }
   }
@@ -268,6 +271,23 @@ describe('the --agent-setup switch (P5)', () => {
     const r = await result()
     expect(r).toMatchObject({ state: 'newer', marketplace: 'elsewhere', action: null, commands: [], ok: true, code: 0 })
     expect(await ran()).toEqual([])
+  })
+
+  it('exits 1 where the plugin\'s folder cannot be written, running nothing', async () => {
+    await working()
+    await writeFile(fake.userData, 'not a folder')
+    const r = await result()
+    expect(r).toMatchObject({ commands: [], ok: false, code: 1 })
+    expect(r.error).toMatch(/could not be written/)
+    expect(await ran()).toEqual([])
+  })
+
+  it('reinstalls a plugin at the app\'s version whose marketplace Claude Code no longer lists', async () => {
+    await working()
+    await settle({ installed: version })
+    const r = await result()
+    expect(r).toMatchObject({ state: 'ok', marketplace: 'absent', action: 'update', ok: true, code: 0 })
+    expect(await ran()).toEqual([`plugin marketplace add ${folder}`, 'plugin update garnet-scoping@garnet-scoping'])
   })
 
   it('exits 1 with an error where claude is not found', async () => {
