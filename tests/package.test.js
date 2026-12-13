@@ -12,7 +12,7 @@ const root = join(__dirname, '..')
 const files = (dir) => readdirSync(dir, { withFileTypes: true, recursive: true }).filter((d) => d.isFile()).map((d) => relative(dir, join(d.parentPath, d.name)))
 
 describe('the package', () => {
-  it('ships the whole setup folder, which Set-up Info installs from', () => {
+  it('ships the whole setup folder, which Agent Set-up installs from', () => {
     const { extraResources } = parse(readFileSync(join(root, 'electron-builder.yml'), 'utf8'))
     const setup = extraResources.find((r) => r.from === 'setup')
     expect(setup).toMatchObject({ to: 'setup', filter: ['**/*'] })
